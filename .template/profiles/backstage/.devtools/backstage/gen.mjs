@@ -163,9 +163,9 @@ async function installedAssets() {
 }
 
 async function sources() {
-  const { compatibilityDate } = await hostScaffold()
+  const { compatibilityDate, observability } = await hostScaffold()
   const assets = await installedAssets()
-  const project = (dir) => ({ slug, envs, compatibilityDate, repo: toRoot(dir) })
+  const project = (dir) => ({ slug, envs, compatibilityDate, observability, repo: toRoot(dir) })
   return emit({
     ...sourceFiles(),
     [join(dirs.site, 'wrangler.jsonc')]: siteWrangler(project(dirs.site)),

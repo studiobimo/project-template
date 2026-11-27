@@ -345,13 +345,16 @@ expect 0 "writes the hosting profile's files" gen host --no-install
 expect 0 "naming the Worker after the project" \
     grep -qF '"name": "profile-vite-react-tanstack"' "${vite}/wrangler.jsonc"
 expect 0 "with both environments by default" \
-    grep -qF '"development": {}' "${vite}/wrangler.jsonc"
+    grep -qF '"development": {' "${vite}/wrangler.jsonc"
+expect 0 "tracing every request, at the top level and in each environment" \
+    test "$(grep -cF '"traces": {' "${vite}/wrangler.jsonc")" = 3
+expect 0 "and logging them from the Worker" test -f "${vite}/worker/log.ts" -a -f "${vite}/worker/log.test.ts"
 rm -r "${vite}/wrangler.jsonc" "${vite}/worker" "${vite}/.dev.vars.example"
 printf 'DEPLOY_ENVS := production # no develop branch\n' >>"${vite}/.devtools/Makefile"
 gen_from_src() { (cd "${vite}/src" && mise exec -- node ../.devtools/scripts/gen.mjs "$@"); }
 expect 0 "writes only the environments DEPLOY_ENVS lists, from any directory" gen_from_src host --no-install
 expect 1 "without development" grep -qF '"development"' "${vite}/wrangler.jsonc"
-expect 0 "keeping production" grep -qF '"production": {}' "${vite}/wrangler.jsonc"
+expect 0 "keeping production" grep -qF '"production": {' "${vite}/wrangler.jsonc"
 printf 'DEPLOY_ENVS := production # no develop branch\ninclude base.mk\ninclude vite.mk\n' >"${vite}/.devtools/production.mk"
 production() { make -s -C "${vite}/.devtools" -f production.mk "$@"; }
 expect 2 "and refuses to deploy to development" production deploy ENV=development
@@ -506,6 +509,19 @@ expect 0 "every template file the generator copies is in the manifest" \
         = "$(grep -c '^file  \.devtools/backstage/templates/' "${src}/.template/manifest.backstage")"
 expect 0 "and no template carries a comment" \
     test -z "$(grep -rlE '^\s*(//|/\*)' "${backstage_files}/templates" --include='*.ts.tpl' --include='*.tsx.tpl' --include='*.js.tpl')"
+backstage_wranglers() {
+    in_repo "${workers}" mise exec -- node --input-type=module -e "
+        import { observability, compatibilityDate } from './.devtools/host/scaffold.mjs'
+        import { adminWrangler, siteWrangler } from './.devtools/backstage/wrangler.mjs'
+        const project = { slug: 'acme', envs: ['staging', 'production'], compatibilityDate, observability, repo: '.' }
+        const assets = { binding: 'ASSETS', directory: 'dist', notFoundHandling: 'none', runWorkerFirst: true }
+        process.stdout.write(siteWrangler(project) + adminWrangler(project, assets))
+    "
+}
+wrangler_traces() { [[ "$(backstage_wranglers | grep -cF '"traces": {')" == 6 ]]; }
+wrangler_logs() { [[ "$(backstage_wranglers | grep -cF '"invocation_logs": true')" == 6 ]]; }
+expect 0 "both Workers trace every request, at the top level and in each environment" wrangler_traces
+expect 0 "and log every invocation the same way" wrangler_logs
 expect 0 "the scope maps to GitHub Packages with no credential in .npmrc" \
     test "$(grep -v '^#' "${workers}/.npmrc")" = '@studiobimo:registry=https://npm.pkg.github.com'
 expect 0 "the package is exempt from the release cooldown" \
