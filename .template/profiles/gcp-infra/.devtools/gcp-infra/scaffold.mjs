@@ -171,6 +171,76 @@ resource "google_project_iam_member" "runtime_telemetry" {
 }
 `
 
+const collectorYaml = `extensions:
+  googleclientauth:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: localhost:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+  resourcedetection/gcp:
+    detectors: [env, gcp]
+    timeout: 10s
+  batch:
+    send_batch_size: 200
+    timeout: 1s
+
+exporters:
+  otlphttp/gcp:
+    endpoint: https://telemetry.googleapis.com
+    encoding: proto
+    auth:
+      authenticator: googleclientauth
+
+service:
+  extensions: [health_check, googleclientauth]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, resourcedetection/gcp, batch]
+      exporters: [otlphttp/gcp]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, resourcedetection/gcp, batch]
+      exporters: [otlphttp/gcp]
+`
+
+const tfTelemetry = `locals {
+  collector_image = "us-docker.pkg.dev/cloud-ops-agents-artifacts/google-cloud-opentelemetry-collector/otelcol-google:0.128.0"
+}
+
+resource "google_secret_manager_secret" "collector" {
+  secret_id = "otel-collector-config"
+
+  replication {
+    auto {}
+  }
+
+  depends_on = [google_project_service.api]
+}
+
+resource "google_secret_manager_secret_version" "collector" {
+  secret      = google_secret_manager_secret.collector.id
+  secret_data = file("\${path.module}/collector.yaml")
+}
+
+resource "google_secret_manager_secret_iam_member" "collector" {
+  for_each  = local.runtime_accounts
+  secret_id = google_secret_manager_secret.collector.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = google_service_account.runtime[each.key].member
+}
+`
+
 const tfBudget = `resource "google_billing_budget" "project" {
   billing_account = var.billing_account
   display_name    = var.service
@@ -292,6 +362,8 @@ export const infraFiles = ({ slug, deployEnvs, runtimeServices = ['app'] }, extr
   'infra/variables.tf': tfVariables,
   'infra/main.tf': tfMain(deployEnvs),
   'infra/runtime.tf': tfRuntime(runtimeServices),
+  'infra/telemetry.tf': tfTelemetry,
+  'infra/collector.yaml': collectorYaml,
   'infra/budget.tf': tfBudget,
   'infra/deploy.tf': tfDeploy(deployEnvs),
   'infra/outputs.tf': tfOutputs
