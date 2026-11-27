@@ -1,8 +1,9 @@
 import { githubSignature } from '@scope/ingress'
-import { startTelemetry } from '@scope/platform'
+import { startTelemetry, traced } from '@scope/platform'
 import { ScriptedLlm } from '@scope/worker'
 import { InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base'
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { SpanKind } from '@opentelemetry/api'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { startLocal } from './local.ts'
 
@@ -36,8 +37,19 @@ beforeAll(() => {
 
 beforeEach(() => exporter.reset())
 
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+})
+
 describe('ingress to worker, in process', () => {
-  const setup = () => startLocal(new ScriptedLlm(() => verdict), { githubSecret: 'gh', slackSecret: 'sl' })
+  const setup = () => {
+    const { ingress, bus } = startLocal(new ScriptedLlm(() => verdict), {
+      githubSecret: 'gh',
+      slackSecret: 'sl'
+    })
+    return { ingress: traced(ingress), bus }
+  }
 
   it('carries a signed webhook through the bus to a verdict', async () => {
     const { ingress, bus } = setup()
@@ -56,7 +68,7 @@ describe('ingress to worker, in process', () => {
     const names = spans.map((span) => span.name)
     expect(names).toEqual(
       expect.arrayContaining([
-        'ingress /github',
+        'POST /github',
         'pr-events publish',
         'pr-events process',
         'workflow triage',
@@ -65,6 +77,31 @@ describe('ingress to worker, in process', () => {
     )
     expect(names.some((name) => name.startsWith('invoke_agent'))).toBe(true)
     expect(new Set(spans.map((span) => span.spanContext().traceId)).size).toBe(1)
+  })
+
+  it('keeps the push span, the process span and a failure log in the webhook trace', async () => {
+    vi.stubEnv('GOOGLE_CLOUD_PROJECT', 'demo')
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+    const { ingress, bus } = startLocal(new ScriptedLlm(() => 'not json'), {
+      githubSecret: 'gh',
+      slackSecret: 'sl'
+    })
+    await traced(ingress)(signedPullRequest(7))
+    await bus.idle()
+    const spans = exporter.getFinishedSpans()
+    const publish = spans.find((span) => span.name === 'pr-events publish')
+    const push = spans.find((span) => span.kind === SpanKind.SERVER && span.name === 'POST /')
+    const consumed = spans.find((span) => span.name === 'pr-events process')
+    expect(push?.parentSpanContext?.spanId).toBe(publish?.spanContext().spanId)
+    expect(consumed?.parentSpanContext?.spanId).toBe(push?.spanContext().spanId)
+    const failures = stderr.mock.calls.map(([line]) => JSON.parse(String(line)) as Record<string, unknown>)
+    expect(failures.length).toBeGreaterThan(0)
+    for (const failure of failures) {
+      expect(failure['logging.googleapis.com/trace']).toBe(
+        `projects/demo/traces/${publish?.spanContext().traceId}`
+      )
+    }
   })
 
   it('starts a separate trace for each webhook', async () => {

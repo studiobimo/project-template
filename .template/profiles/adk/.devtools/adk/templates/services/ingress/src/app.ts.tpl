@@ -8,7 +8,7 @@ import {
   type PrEvent
 } from '@scope/contracts'
 import {
-  inSpan,
+  logger,
   publishTopic,
   type HttpRequest,
   type Publisher,
@@ -116,12 +116,11 @@ export function createIngress(config: IngressConfig) {
   return async (request: HttpRequest): Promise<Reply> => {
     const route = routes[request.path]
     if (request.method !== 'POST' || !route) return reply(404, INGRESS.messages.notFound)
-    return inSpan(INGRESS.spans.request(request.path), async () => {
-      try {
-        return await route(request)
-      } catch {
-        return reply(503, INGRESS.messages.unavailable)
-      }
-    })
+    try {
+      return await route(request)
+    } catch (error) {
+      logger.error(INGRESS.messages.failed, { error, path: request.path })
+      return reply(503, INGRESS.messages.unavailable)
+    }
   }
 }

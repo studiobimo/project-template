@@ -1,7 +1,8 @@
 import { PubSub } from '@google-cloud/pubsub'
-import { SpanKind } from '@opentelemetry/api'
+import { context, SpanKind, trace, type Context } from '@opentelemetry/api'
 import { parsePushEnvelope, type PushEnvelope } from '@scope/contracts'
 
+import type { HttpRequest } from './http.ts'
 import { TELEMETRY } from './strings.ts'
 import { extractTraceContext, injectTraceContext, inSpan } from './telemetry.ts'
 
@@ -64,6 +65,21 @@ export function publishTopic<In, Out>(
   )
 }
 
+const messageContext = (attributes: Record<string, string>): Context => {
+  const extracted = extractTraceContext(attributes)
+  const active = trace.getActiveSpan()?.spanContext()
+  const sameTrace = active && trace.getSpanContext(extracted)?.traceId === active.traceId
+  return sameTrace ? context.active() : extracted
+}
+
+export function pushParent({ headers, body }: HttpRequest): Context {
+  try {
+    return extractTraceContext(parsePushEnvelope(body.toString()).message.attributes)
+  } catch {
+    return extractTraceContext(headers)
+  }
+}
+
 export function consumeTopic<In, Out, Result>(
   topic: Topic<In, Out>,
   body: string,
@@ -81,6 +97,6 @@ export function consumeTopic<In, Out, Result>(
       return handle(topic.decode(Buffer.from(envelope.message.data, 'base64')), envelope)
     },
     { kind: SpanKind.CONSUMER },
-    extractTraceContext(envelope.message.attributes)
+    messageContext(envelope.message.attributes)
   )
 }
