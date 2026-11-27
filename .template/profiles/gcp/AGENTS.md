@@ -38,6 +38,14 @@ where the `Dockerfile` copies `<APP_DIR>/dist` into the image.
   production when `release.yml` calls it for a release. A run from Actions defaults to the
   first environment in `DEPLOY_ENVS`. It signs in with the Workload Identity Federation that
   `gcp-infra` sets up.
+- **Observability.** Each service runs `gcp-infra`'s OpenTelemetry Collector as a sidecar.
+  `server/telemetry.ts` starts the Node SDK when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (on
+  Cloud Run, not in dev or tests), and its `observe()` traces every request with `@hono/otel`. The bundle cannot use module-hook instrumentation, so add spans by hand.
+  Spans flush before each response, since an idle instance gets no CPU; metrics at most every
+  10 seconds. SIGTERM flushes and shuts down.
+- **Log with `server/log.ts`,** never `console`: `logger.info(message, fields)` writes Cloud
+  Logging JSON carrying the request's trace id, so a log line links to its trace. The request
+  line (method, path, status, duration) and unhandled errors are logged for you.
 - **Server tests** sit beside the code as `server/**/*.test.ts` and call
   `app.request(path)` in Node.
 - **One schema per concept** holds across the boundary: a route validates its input with

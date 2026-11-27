@@ -769,6 +769,18 @@ expect 0 "with an image of the app's build" grep -qx 'COPY apps/web/dist ./dist'
 expect 0 "and that build let back in, parent by parent" \
     grep -qx '!/apps/web/dist/' "${run}/.gcloudignore"
 expect 0 "from the first of them" grep -qx '/apps/\*' "${run}/.gcloudignore"
+expect 0 "with the logger from gcp-infra, not a copy" \
+    cmp "${run}/apps/web/server/log.ts" "${src}/.template/profiles/gcp-infra/.devtools/gcp-infra/templates/log.ts.tpl"
+expect 0 "and telemetry that starts only with an OTLP endpoint" \
+    grep -qF 'OTEL_EXPORTER_OTLP_ENDPOINT' "${run}/apps/web/server/telemetry.ts"
+expect 1 "with no console call in the server" grep -rqE 'console\.' "${run}/apps/web/server"
+expect 1 "and no comment in it" grep -rqE '^\s*(//|/\*)' "${run}/apps/web/server" --include='*.ts'
+expect 0 "each service runs the collector as a sidecar the app waits for" \
+    grep -qF 'depends_on = ["collector"]' "${run}/infra/service.tf"
+expect 0 "pointing the app at it" \
+    grep -qF 'http://localhost:4318' "${run}/infra/service.tf"
+expect 0 "once its secret and the runtime accounts' access to it exist" \
+    grep -qF 'google_secret_manager_secret_iam_member.collector' "${run}/infra/service.tf"
 flat_run="${work}/flat-run"
 generated "${flat_run}" $'gcp-infra\ngcp'
 printf '# Flat Run\n\n[![Lint](https://example.com/b.svg)](https://example.com)\n' >"${flat_run}/README.md"

@@ -30,3 +30,4 @@ file  .github/workflows/deploy.yml
 
 block .github/dependabot.yml  gcp
 block AGENTS.md               gcp
+block pnpm-workspace.yaml     gcp
