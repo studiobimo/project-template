@@ -38,6 +38,13 @@ file  .devtools/backstage/templates/common/apps/site/src/blocks/samples.ts.tpl
 file  .devtools/backstage/templates/common/apps/site/src/blocks/schemas.ts.tpl
 file  .devtools/backstage/templates/common/apps/site/src/blocks/thumbnails.ts.tpl
 file  .devtools/backstage/templates/common/apps/site/worker/registry.test.ts.tpl
+file  .devtools/backstage/templates/hono/.prettierignore.tpl
+file  .devtools/backstage/templates/hono/apps/site/src/site.css.tpl
+file  .devtools/backstage/templates/hono/apps/site/worker/index.test.ts.tpl
+file  .devtools/backstage/templates/hono/apps/site/worker/index.ts.tpl
+file  .devtools/backstage/templates/hono/apps/site/worker/preview.ts.tpl
+file  .devtools/backstage/templates/hono/eslint.config.js.tpl
+file  .devtools/backstage/templates/hono/knip.json.tpl
 file  .devtools/backstage/wrangler.mjs
 
 block .npmrc               backstage
