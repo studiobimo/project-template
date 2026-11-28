@@ -49,3 +49,27 @@ export const budgetMessages = {
   within: (kib, total, chunk) =>
     `bundle budget: ${kib} of ${total} KiB gzipped, every chunk under ${chunk} KiB`
 }
+
+export const toolDependencies = (nodeMajor) => [
+  'vite',
+  '@vitejs/plugin-react',
+  '@tanstack/router-plugin',
+  'tailwindcss',
+  '@tailwindcss/vite',
+  'typescript@~6.0.3',
+  `@types/node@^${nodeMajor}`,
+  'vitest',
+  'jsdom',
+  'eslint',
+  '@eslint/js',
+  'typescript-eslint',
+  'globals',
+  'eslint-plugin-react-hooks',
+  'eslint-plugin-react-refresh',
+  'eslint-plugin-jsx-a11y',
+  '@tanstack/eslint-plugin-query',
+  '@tanstack/eslint-plugin-router',
+  'eslint-plugin-i18next',
+  'prettier',
+  'knip'
+]

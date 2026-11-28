@@ -472,6 +472,34 @@ expect 0 "and keeps Phoenix on a pipeline without it" \
 expect 0 "Phoenix is pinned by version and digest" \
     grep -qE 'docker\.io/arizephoenix/phoenix:[0-9.]+@sha256:[0-9a-f]{64}' "${phoenix_files}/templates/infra/phoenix.tf.tpl"
 
+echo "backstage"
+workers="${work}/profile-backstage"
+backstage_listed_after_what_it_requires() {
+    [[ "$(<"${workers}/.template-profiles")" == $'typescript\nvite-react-tanstack\ncloudflare\nbackstage' ]]
+}
+refused_flavour_is_named() {
+    local refusal
+    refusal="$(in_repo "${workers}" mise exec -- node .devtools/backstage/gen.mjs --site nope 2>&1 || true)"
+    [[ "${refusal}" == *'choose hono'* ]]
+}
+backstage_files="${src}/.template/profiles/backstage/.devtools/backstage"
+expect 0 "the backstage profile is listed after typescript, vite-react-tanstack and cloudflare" \
+    backstage_listed_after_what_it_requires
+expect 1 "its generator needs APPS and the hosting profile first" \
+    in_repo "${workers}" mise exec -- node .devtools/backstage/gen.mjs
+expect 1 "and refuses a site flavour it does not have" \
+    in_repo "${workers}" mise exec -- node .devtools/backstage/gen.mjs --site nope
+expect 0 "naming the flavours it has" refused_flavour_is_named
+expect 0 "every template file the generator copies is in the manifest" \
+    test "$(find "${backstage_files}/templates" -type f | wc -l | tr -d ' ')" \
+        = "$(grep -c '^file  \.devtools/backstage/templates/' "${src}/.template/manifest.backstage")"
+expect 0 "and no template carries a comment" \
+    test -z "$(grep -rlE '^\s*(//|/\*)' "${backstage_files}/templates" --include='*.ts.tpl' --include='*.tsx.tpl' --include='*.js.tpl')"
+expect 0 "the scope maps to GitHub Packages with no credential in .npmrc" \
+    test "$(grep -v '^#' "${workers}/.npmrc")" = '@studiobimo:registry=https://npm.pkg.github.com'
+expect 0 "the package is exempt from the release cooldown" \
+    grep -qF "'@studiobimo/*'" "${workers}/pnpm-workspace.yaml"
+
 echo "vite-react-tanstack bundle budget"
 budget() { (cd "${vite}" && mise exec -- node .devtools/scripts/bundle-budget.mjs "$@"); }
 expect 1 "fails before anything is built" budget --dir nothing-here
