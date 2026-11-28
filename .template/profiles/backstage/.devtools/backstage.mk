@@ -4,9 +4,14 @@
 
 SITE ?= hono
 
-.PHONY: backstage-gen
+.PHONY: backstage-gen backstage-dev
 
 backstage-gen: ## Once: the admin and site Workers, the starter registry and the site flavour (SITE=hono|spa)
 	$(MISE_EXEC) node $(ROOT)/.devtools/backstage/gen.mjs --site $(SITE)
+
+# The admin starts first and the site once it answers: two dev servers opening the shared
+# .dev-state at the same moment fail on SQLite's lock.
+backstage-dev: migrate ## Apply the local migrations, then run the admin and, once it answers, the site
+	$(MISE_EXEC) node $(ROOT)/.devtools/backstage/dev.mjs
 
 -include $(ROOT)/apps/admin/node_modules/@studiobimo/backstage/backstage.mk
