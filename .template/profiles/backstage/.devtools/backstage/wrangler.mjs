@@ -25,20 +25,23 @@ const scopes = ({ slug, envs }) => [
 
 const withEnvironments = (project, base, bindings) => {
   const [top, ...deployed] = scopes(project)
+  const { observability } = project
   return json({
     ...base,
     ...bindings(top),
-    env: Object.fromEntries(deployed.map((scope) => [scope.env, bindings(scope)]))
+    env: Object.fromEntries(
+      deployed.map((scope) => [scope.env, { observability, ...bindings(scope) }])
+    )
   })
 }
 
-const baseOf = ({ compatibilityDate, repo }, name, main) => ({
+const baseOf = ({ compatibilityDate, observability, repo }, name, main) => ({
   $schema: `${repo}/node_modules/wrangler/config-schema.json`,
   name,
   main,
   compatibility_date: compatibilityDate,
   compatibility_flags: ['nodejs_compat'],
-  observability: { enabled: true },
+  observability,
   upload_source_maps: true
 })
 

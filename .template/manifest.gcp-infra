@@ -4,11 +4,13 @@
 # .template/profiles/gcp-infra/ rather than from the template's root.
 #
 # It manages the make targets (.devtools/gcp-infra.mk, which base.mk includes), the generator
-# in .devtools/gcp-infra/ and the OpenTofu pin and hook. The `gcp` profile builds on it.
+# in .devtools/gcp-infra/ (with log.ts, the trace-correlated logger services copy) and the
+# OpenTofu pin and hook. The `gcp` profile builds on it.
 # What it makes in infra/: the state bucket's backend, the project's APIs (Cloud Run, Artifact
 # Registry, Secret Manager, Pub/Sub, Vertex AI and Telemetry, Cloud Trace, Monitoring and
 # Logging), the Artifact Registry repository, a runtime account per environment that can write
-# traces and metrics, the budget, and Workload Identity Federation with the deployer and the
+# traces and metrics, the OpenTelemetry Collector's config and secret (infra/collector.yaml,
+# infra/telemetry.tf), the budget, and Workload Identity Federation with the deployer and the
 # builder accounts that deploy.yml signs in as.
 #
 # Per project, and not listed: everything under infra/, and the workflow that deploys.
@@ -23,6 +25,9 @@ file  .devtools/gcp-infra.mk
 file  .devtools/gcp-infra/scaffold.mjs
 file  .devtools/gcp-infra/gen.mjs
 file  .devtools/gcp-infra/write.mjs
+file  .devtools/gcp-infra/log.mjs
+file  .devtools/gcp-infra/templates/log.ts.tpl
+file  .devtools/gcp-infra/templates/log.test.ts.tpl
 
 block mise.toml       gcp
 file  .devtools/lefthook-gcp-infra.yml

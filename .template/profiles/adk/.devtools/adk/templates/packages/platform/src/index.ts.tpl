@@ -1,7 +1,8 @@
-export { consumeTopic, PubSubPublisher, publishTopic } from './bus.ts'
+export { consumeTopic, PubSubPublisher, publishTopic, pushParent } from './bus.ts'
 export type { Message, Publisher, Topic } from './bus.ts'
-export { serve } from './http.ts'
-export type { Handler, HttpRequest, Reply } from './http.ts'
+export { serve, traced } from './http.ts'
+export type { Handler, HttpRequest, ParentOf, Reply, ServeOptions } from './http.ts'
+export { logger } from './log.ts'
 export { MemoryBus } from './memory-bus.ts'
 export {
   extractTraceContext,

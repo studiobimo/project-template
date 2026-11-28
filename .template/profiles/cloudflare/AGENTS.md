@@ -35,6 +35,12 @@ every entry of `APPS`), so run `wrangler` there.
   and pnpm, and refuses to deploy unless they are the ones `mise.toml` pins: set the build
   variables `NODE_VERSION` and `PNPM_VERSION` to match. Use one of the two, never both, or
   every push deploys twice.
+- **Every request is logged and traced.** `wrangler.jsonc` turns on Workers Logs (with
+  invocation logs) and automatic tracing at full sampling, restated in each environment.
+  `worker/log.ts` logs each `/api` request and error as one JSON line, with `cf-ray` and
+  `traceparent`, so Workers Logs indexes the fields. Log through it, not `console.*`. To
+  export to an external backend, create an OTLP destination in the dashboard and name it in
+  `observability.traces.destinations` and `observability.logs.destinations`.
 - **Secrets** are never committed. List their names in `.dev.vars.example`. Put local
   values in `.dev.vars`, and deployed ones with
   `pnpm exec wrangler secret put <NAME> --env <env>`.

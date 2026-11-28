@@ -1,0 +1,5 @@
+# >>> template:gcp
+  # Inside the vite block's allowBuilds. protobufjs, which the OTLP exporters need, runs a
+  # script that only checks its own version.
+  protobufjs: false
+# <<< template:gcp

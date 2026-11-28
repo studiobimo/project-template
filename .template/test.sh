@@ -345,13 +345,16 @@ expect 0 "writes the hosting profile's files" gen host --no-install
 expect 0 "naming the Worker after the project" \
     grep -qF '"name": "profile-vite-react-tanstack"' "${vite}/wrangler.jsonc"
 expect 0 "with both environments by default" \
-    grep -qF '"development": {}' "${vite}/wrangler.jsonc"
+    grep -qF '"development": {' "${vite}/wrangler.jsonc"
+expect 0 "tracing every request, at the top level and in each environment" \
+    test "$(grep -cF '"traces": {' "${vite}/wrangler.jsonc")" = 3
+expect 0 "and logging them from the Worker" test -f "${vite}/worker/log.ts" -a -f "${vite}/worker/log.test.ts"
 rm -r "${vite}/wrangler.jsonc" "${vite}/worker" "${vite}/.dev.vars.example"
 printf 'DEPLOY_ENVS := production # no develop branch\n' >>"${vite}/.devtools/Makefile"
 gen_from_src() { (cd "${vite}/src" && mise exec -- node ../.devtools/scripts/gen.mjs "$@"); }
 expect 0 "writes only the environments DEPLOY_ENVS lists, from any directory" gen_from_src host --no-install
 expect 1 "without development" grep -qF '"development"' "${vite}/wrangler.jsonc"
-expect 0 "keeping production" grep -qF '"production": {}' "${vite}/wrangler.jsonc"
+expect 0 "keeping production" grep -qF '"production": {' "${vite}/wrangler.jsonc"
 printf 'DEPLOY_ENVS := production # no develop branch\ninclude base.mk\ninclude vite.mk\n' >"${vite}/.devtools/production.mk"
 production() { make -s -C "${vite}/.devtools" -f production.mk "$@"; }
 expect 2 "and refuses to deploy to development" production deploy ENV=development
@@ -415,6 +418,15 @@ expect 0 "with Workload Identity for the deploy workflow" \
     grep -qF 'google_iam_workload_identity_pool_provider' "${infra}/infra/deploy.tf"
 expect 0 "the Vertex AI and Telemetry APIs" grep -qF 'telemetry.googleapis.com' "${infra}/infra/main.tf"
 expect 1 "and no Cloud Run service" grep -rqF google_cloud_run_v2_service "${infra}/infra"
+expect 0 "the collector's config, which exports traces to the Telemetry API" \
+    grep -qF 'https://telemetry.googleapis.com' "${infra}/infra/collector.yaml"
+expect 0 "its secret, readable by every runtime account" \
+    grep -qF 'for_each  = local.runtime_accounts' "${infra}/infra/telemetry.tf"
+expect 0 "every template file it ships is in the manifest" \
+    test "$(find "${src}/.template/profiles/gcp-infra/.devtools/gcp-infra/templates" -type f | wc -l | tr -d ' ')" \
+        = "$(grep -c '^file  \.devtools/gcp-infra/templates/' "${src}/.template/manifest.gcp-infra")"
+expect 0 "and none carries a comment" \
+    test -z "$(grep -rlE '^\s*(//|/\*)' "${src}/.template/profiles/gcp-infra/.devtools/gcp-infra/templates" --include='*.ts.tpl')"
 expect 1 "and no members, which belong to the hosting profile" grep -qF members "${infra}/infra/project.auto.tfvars.json"
 expect 1 "refuses to overwrite it" in_repo "${infra}" mise exec -- node .devtools/gcp-infra/gen.mjs
 
@@ -497,6 +509,19 @@ expect 0 "every template file the generator copies is in the manifest" \
         = "$(grep -c '^file  \.devtools/backstage/templates/' "${src}/.template/manifest.backstage")"
 expect 0 "and no template carries a comment" \
     test -z "$(grep -rlE '^\s*(//|/\*)' "${backstage_files}/templates" --include='*.ts.tpl' --include='*.tsx.tpl' --include='*.js.tpl')"
+backstage_wranglers() {
+    in_repo "${workers}" mise exec -- node --input-type=module -e "
+        import { observability, compatibilityDate } from './.devtools/host/scaffold.mjs'
+        import { adminWrangler, siteWrangler } from './.devtools/backstage/wrangler.mjs'
+        const project = { slug: 'acme', envs: ['staging', 'production'], compatibilityDate, observability, repo: '.' }
+        const assets = { binding: 'ASSETS', directory: 'dist', notFoundHandling: 'none', runWorkerFirst: true }
+        process.stdout.write(siteWrangler(project) + adminWrangler(project, assets))
+    "
+}
+wrangler_traces() { [[ "$(backstage_wranglers | grep -cF '"traces": {')" == 6 ]]; }
+wrangler_logs() { [[ "$(backstage_wranglers | grep -cF '"invocation_logs": true')" == 6 ]]; }
+expect 0 "both Workers trace every request, at the top level and in each environment" wrangler_traces
+expect 0 "and log every invocation the same way" wrangler_logs
 expect 0 "the scope maps to GitHub Packages with no credential in .npmrc" \
     test "$(grep -v '^#' "${workers}/.npmrc")" = '@studiobimo:registry=https://npm.pkg.github.com'
 expect 0 "the package is exempt from the release cooldown" \
@@ -762,6 +787,18 @@ expect 0 "and that build let back in, parent by parent" \
 expect 0 "from the first of them" grep -qx '/apps/\*' "${run}/.gcloudignore"
 expect 0 "and knip starts from the server's entry, in that app's workspace" \
     grep -qF '"server/index.ts"' "${run}/knip.json"
+expect 0 "with the logger from gcp-infra, not a copy" \
+    cmp "${run}/apps/web/server/log.ts" "${src}/.template/profiles/gcp-infra/.devtools/gcp-infra/templates/log.ts.tpl"
+expect 0 "and telemetry that starts only with an OTLP endpoint" \
+    grep -qF 'OTEL_EXPORTER_OTLP_ENDPOINT' "${run}/apps/web/server/telemetry.ts"
+expect 1 "with no console call in the server" grep -rqE 'console\.' "${run}/apps/web/server"
+expect 1 "and no comment in it" grep -rqE '^\s*(//|/\*)' "${run}/apps/web/server" --include='*.ts'
+expect 0 "each service runs the collector as a sidecar the app waits for" \
+    grep -qF 'depends_on = ["collector"]' "${run}/infra/service.tf"
+expect 0 "pointing the app at it" \
+    grep -qF 'http://localhost:4318' "${run}/infra/service.tf"
+expect 0 "once its secret and the runtime accounts' access to it exist" \
+    grep -qF 'google_secret_manager_secret_iam_member.collector' "${run}/infra/service.tf"
 flat_run="${work}/flat-run"
 generated "${flat_run}" $'gcp-infra\ngcp'
 printf '# Flat Run\n\n[![Lint](https://example.com/b.svg)](https://example.com)\n' >"${flat_run}/README.md"

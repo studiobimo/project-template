@@ -2,6 +2,7 @@ export const ADK = {
   dirs: {
     templates: '.devtools/adk/templates',
     contracts: 'packages/contracts',
+    platform: 'packages/platform/src',
     infra: 'infra'
   },
   files: { runtime: 'infra/runtime.tf' },
@@ -31,7 +32,8 @@ export const ADK = {
         '@google-cloud/pubsub',
         '@opentelemetry/api',
         '@opentelemetry/core'
-      ]
+      ],
+      devDependencies: ['@opentelemetry/sdk-trace-base']
     },
     ingress: {
       exports: './dist/app.js',
@@ -57,6 +59,7 @@ export const ADK = {
         '@scope/ingress@workspace:*',
         '@scope/platform@workspace:*',
         '@scope/worker@workspace:*',
+        '@opentelemetry/api',
         '@opentelemetry/sdk-trace-base'
       ],
       devDependencies: ['yaml'],

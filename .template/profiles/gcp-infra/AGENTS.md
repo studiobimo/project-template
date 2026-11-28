@@ -21,6 +21,13 @@ The `gcp-infra` profile keeps this section, `.devtools/gcp-infra.mk` and
   `deployer` accounts; and a budget on the billing account that mails its admins as the month
   nears `monthly_budget`. It warns, nothing caps it. Applying it takes Billing Account Costs
   Manager, or Administrator, on that account.
+- **Telemetry.** `infra/collector.yaml` is the OpenTelemetry Collector sidecar's config: OTLP on
+  `localhost:4318` to `telemetry.googleapis.com` as the runtime account, traces and metrics.
+  `infra/telemetry.tf` keeps it in the `otel-collector-config` secret, readable by every
+  runtime account, and pins `local.collector_image`; a service mounts the secret and runs
+  that image as a sidecar. Logs are not exported: write JSON to stdout with
+  `.devtools/gcp-infra/templates/log.ts.tpl` (`loggerFiles()` in `log.mjs` returns it and
+  its test), whose `trace` and `spanId` fields join each line to its Cloud Trace span.
 - **Runtime accounts** can write traces and metrics and nothing else. Grant one what its
   service uses, a secret, a topic or a model, in `infra/`; one account per service keeps a
   public service from holding what a private one needs. Environment variables and secrets go

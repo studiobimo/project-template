@@ -47,8 +47,19 @@ half of `infra/`; from then on they are the project's.
   the Pub/Sub message attributes, `consumeTopic` extracts it, so the ingress request, the
   publish, the push, the workflow and ADK's own `invoke_agent` and model spans share a trace id.
   Wrap your own code steps in `inSpan(name, work)`; never start a trace by hand.
-- **Export** is OTLP to an OpenTelemetry Collector sidecar (`infra/collector.yaml`, kept in
-  Secret Manager) that forwards traces and metrics to `telemetry.googleapis.com` with
+- **`serve()` runs each request in a SERVER span** (`traced`, parent from the request's
+  `traceparent`; `http.request.method`, `url.path`, `http.response.status_code`; error on 5xx),
+  so a service adds no request span of its own. A Pub/Sub push carries no `traceparent`, so push
+  services pass `serve(handler, { parent: pushParent })`, which takes it from the message's
+  attributes: the push span is a child of the publish span, and `consumeTopic`'s process span a
+  child of the push span, all in the webhook's trace.
+- **Log with `logger`, never `console`** (`packages/platform`, written by `adk-gen` from
+  gcp-infra). Each line is Cloud Logging JSON that carries the active span's trace id, so
+  `serve()` logs one line per request inside its span. Pass errors as a field:
+  `logger.error(message, { error })`. `serve()` also logs `uncaughtException` (then exits 1) and
+  `unhandledRejection`. CLI entry points may print to the terminal.
+- **Export** is OTLP to an OpenTelemetry Collector sidecar (`infra/collector.yaml`, from
+  gcp-infra, kept in Secret Manager) that forwards traces and metrics to `telemetry.googleapis.com` with
   `googleclientauth`, so Cloud Trace and Monitoring show them. The services only know
   `OTEL_EXPORTER_OTLP_ENDPOINT`.
 - **Prompt and response content is not captured in production**
@@ -61,7 +72,8 @@ half of `infra/`; from then on they are the project's.
 - **One runtime account per service and environment** (`ingress-<environment>`,
   `worker-<environment>`, from `local.runtime_services` in `infra/runtime.tf`). The public
   ingress gets the accessor role on its two webhook secrets and publisher on its topic, and
-  nothing else; the worker gets `roles/aiplatform.user`. Both read the collector's config.
+  nothing else; the worker gets `roles/aiplatform.user`. Both read the collector's
+  config (`infra/telemetry.tf`, from gcp-infra).
   `adk-gen` adds both to that list, keeping the services already there.
 - **Ack deadline and request timeout are one value**, `local.request_timeout_seconds` in
   `infra/service.tf`: the push subscription must wait at least as long as the worker may run.

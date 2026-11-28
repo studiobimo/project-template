@@ -1,5 +1,5 @@
 import { runCompleted } from '@scope/contracts'
-import { consumeTopic, type HttpRequest, type Reply } from '@scope/platform'
+import { consumeTopic, logger, type HttpRequest, type Reply } from '@scope/platform'
 import type { Judge } from '@scope/worker'
 
 import { buildScorer, scoreRun } from './judge.ts'
@@ -24,7 +24,7 @@ export function createEvalWorker({ judge, phoenix }: EvalConfig) {
         return { status: 200, body: JSON.stringify(score) }
       })
     } catch (error) {
-      console.error(error)
+      logger.error(EVAL.messages.badPush, { error })
       return { status: 500, body: EVAL.messages.badPush }
     }
   }

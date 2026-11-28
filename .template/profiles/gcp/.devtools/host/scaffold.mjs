@@ -1,6 +1,19 @@
 import { join } from 'node:path'
 
+import { loggerFiles } from '../gcp-infra/log.mjs'
 import { INFRA, infraFiles } from '../gcp-infra/scaffold.mjs'
+
+const PACKAGES = [
+  'hono',
+  '@hono/node-server',
+  '@hono/otel',
+  '@opentelemetry/api',
+  '@opentelemetry/exporter-metrics-otlp-proto',
+  '@opentelemetry/exporter-trace-otlp-proto',
+  '@opentelemetry/sdk-metrics',
+  '@opentelemetry/sdk-node',
+  '@opentelemetry/sdk-trace'
+]
 
 const uploadOnly = (path) =>
   path
@@ -25,22 +38,28 @@ const serverTsconfig = (repo) => `{
 
 const serverApp = `import { Hono } from 'hono'
 
+import { logger } from './log'
+
 const app = new Hono().basePath('/api')
 
 app.get('/health', (c) => c.json({ ok: true }))
 
 app.notFound((c) => c.json({ error: 'Not found' }, 404))
 app.onError((error, c) => {
-  console.error(error)
+  logger.error('request failed', { error })
   return c.json({ error: 'Internal error' }, 500)
 })
 
 export default app
 `
 
-const serverAppTest = `import { describe, expect, it } from 'vitest'
+const serverAppTest = `import { describe, expect, it, vi } from 'vitest'
 
 import app from './app'
+
+app.get('/boom', () => {
+  throw new Error('boom')
+})
 
 describe('api', () => {
   it('answers /api/health', async () => {
@@ -54,6 +73,16 @@ describe('api', () => {
     expect(response.status).toBe(404)
     expect(await response.json()).toEqual({ error: 'Not found' })
   })
+
+  it('logs an unhandled error and answers a JSON 500', async () => {
+    const write = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+    const response = await app.request('/api/boom')
+    expect(response.status).toBe(500)
+    expect(await response.json()).toEqual({ error: 'Internal error' })
+    const line = JSON.parse(String(write.mock.calls[0]?.[0]))
+    expect(line).toMatchObject({ severity: 'ERROR', message: 'request failed' })
+    expect(line.error).toMatchObject({ name: 'Error', message: 'boom' })
+  })
 })
 `
 
@@ -64,6 +93,7 @@ import { createMiddleware } from 'hono/factory'
 import { secureHeaders } from 'hono/secure-headers'
 
 import api from './app'
+import { observe } from './telemetry'
 
 const cache = createMiddleware(async (c, next) => {
   await next()
@@ -82,7 +112,7 @@ export function site(root: string, options: { indexed?: boolean } = {}) {
   const app = new Hono()
   if (options.indexed === false) app.use(noindex)
   return app
-    .use(secureHeaders(), compress())
+    .use(...observe(), secureHeaders(), compress())
     .route('/', api)
     .all('/api/*', (c) => c.json({ error: 'Not found' }, 404))
     .use(cache, serveStatic({ root }))
@@ -147,19 +177,145 @@ describe('site', () => {
 })
 `
 
+const serverTelemetry = (slug) => `import { httpInstrumentationMiddleware } from '@hono/otel'
+import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-proto'
+import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto'
+import { PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics'
+import { NodeSDK } from '@opentelemetry/sdk-node'
+import { BatchSpanProcessor } from '@opentelemetry/sdk-trace'
+import { createMiddleware } from 'hono/factory'
+
+import { logger } from './log'
+
+export const TELEMETRY = {
+  env: { endpoint: 'OTEL_EXPORTER_OTLP_ENDPOINT', service: 'OTEL_SERVICE_NAME' },
+  service: '${slug}',
+  metricsFlushIntervalMs: 10_000
+} as const
+
+type Pipeline = {
+  sdk: NodeSDK
+  spans: BatchSpanProcessor
+  reader: PeriodicExportingMetricReader
+}
+
+let pipeline: Pipeline | undefined
+let metricsFlushedAt = 0
+
+const serviceName = () => process.env[TELEMETRY.env.service] ?? TELEMETRY.service
+
+export function startTelemetry(): boolean {
+  if (pipeline || !process.env[TELEMETRY.env.endpoint]) return false
+  const spans = new BatchSpanProcessor({ exporter: new OTLPTraceExporter() })
+  const reader = new PeriodicExportingMetricReader({ exporter: new OTLPMetricExporter() })
+  const sdk = new NodeSDK({
+    serviceName: serviceName(),
+    spanProcessors: [spans],
+    metricReaders: [reader]
+  })
+  sdk.start()
+  pipeline = { sdk, spans, reader }
+  return true
+}
+
+async function flushTelemetry(now = Date.now()): Promise<void> {
+  if (!pipeline) return
+  const metricsDue = now - metricsFlushedAt >= TELEMETRY.metricsFlushIntervalMs
+  if (metricsDue) metricsFlushedAt = now
+  await Promise.allSettled([pipeline.spans.forceFlush(), metricsDue && pipeline.reader.forceFlush()])
+}
+
+export async function shutdownTelemetry(): Promise<void> {
+  const current = pipeline
+  pipeline = undefined
+  await current?.sdk.shutdown()
+}
+
+const flush = createMiddleware(async (_c, next) => {
+  await next()
+  await flushTelemetry()
+})
+
+const requestLog = createMiddleware(async (c, next) => {
+  const started = performance.now()
+  await next()
+  logger.info('request', {
+    method: c.req.method,
+    path: c.req.path,
+    status: c.res.status,
+    durationMs: Math.round(performance.now() - started)
+  })
+})
+
+export const observe = () => [
+  flush,
+  httpInstrumentationMiddleware({ serviceName: serviceName() }),
+  requestLog
+]
+`
+
+const serverTelemetryTest = `import { NodeSDK } from '@opentelemetry/sdk-node'
+import { InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+
+import { LOG } from './log'
+import { site } from './site'
+import { startTelemetry, TELEMETRY } from './telemetry'
+
+const exporter = new InMemorySpanExporter()
+const sdk = new NodeSDK({ spanProcessors: [new SimpleSpanProcessor({ exporter })] })
+
+beforeAll(() => sdk.start())
+afterAll(() => sdk.shutdown())
+afterEach(() => exporter.reset())
+
+describe('telemetry', () => {
+  it('stays off without an OTLP endpoint', () => {
+    vi.stubEnv(TELEMETRY.env.endpoint, '')
+    expect(startTelemetry()).toBe(false)
+  })
+
+  it('traces a request and logs it under the same trace', async () => {
+    vi.stubEnv(LOG.env.project, 'demo')
+    const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const response = await site('.').request('/api/health')
+    expect(response.status).toBe(200)
+
+    await vi.waitFor(() => expect(exporter.getFinishedSpans()).toHaveLength(1))
+    const [span] = exporter.getFinishedSpans()
+    const lines = write.mock.calls.map(([chunk]) => String(chunk))
+    const line = JSON.parse(lines.find((text) => text.includes('"message":"request"')) ?? '{}')
+    expect(line).toMatchObject({
+      method: 'GET',
+      path: '/api/health',
+      status: 200,
+      [LOG.keys.trace]: 'projects/demo/traces/' + span?.spanContext().traceId,
+      [LOG.keys.spanId]: span?.spanContext().spanId
+    })
+    expect(line.durationMs).toBeGreaterThanOrEqual(0)
+  })
+})
+`
+
 const serverIndex = `import { fileURLToPath } from 'node:url'
 
 import { serve } from '@hono/node-server'
 
+import { logger } from './log'
 import { site } from './site'
+import { shutdownTelemetry, startTelemetry } from './telemetry'
+
+startTelemetry()
 
 const root = fileURLToPath(new URL('../client', import.meta.url))
 const port = Number(process.env.PORT ?? 8080)
 const app = site(root, { indexed: process.env.INDEXED !== 'false' })
 
-const server = serve({ fetch: app.fetch, port }, () => console.log(\`listening on \${port}\`))
+const server = serve({ fetch: app.fetch, port }, () => logger.info('listening', { port }))
 
-process.on('SIGTERM', () => server.close(() => process.exit(0)))
+process.on('SIGTERM', () =>
+  server.close(() => void shutdownTelemetry().finally(() => process.exit(0)))
+)
 `
 
 const dockerfile = (
@@ -239,9 +395,34 @@ resource "google_cloud_run_v2_service" "app" {
     }
 
     containers {
+      name       = "app"
+      depends_on = ["collector"]
       # A placeholder until the first deploy: from then on the image is the deploy's, not
       # OpenTofu's (ignore_changes below). Settings for the app go in env blocks here.
       image = "us-docker.pkg.dev/cloudrun/container/hello"
+
+      ports {
+        container_port = 8080
+      }
+
+      # Traces and metrics go to the collector sidecar below. GOOGLE_CLOUD_PROJECT lets log
+      # lines name the trace of the request they belong to.
+      env {
+        name  = "OTEL_EXPORTER_OTLP_ENDPOINT"
+        value = "http://localhost:4318"
+      }
+      env {
+        name  = "OTEL_EXPORTER_OTLP_PROTOCOL"
+        value = "http/protobuf"
+      }
+      env {
+        name  = "OTEL_SERVICE_NAME"
+        value = "\${var.service}-\${each.key}"
+      }
+      env {
+        name  = "GOOGLE_CLOUD_PROJECT"
+        value = var.project
+      }
 
       # Development is public too: keep search engines out of it.
       dynamic "env" {
@@ -272,6 +453,44 @@ resource "google_cloud_run_v2_service" "app" {
         failure_threshold = 15
       }
     }
+
+    containers {
+      name  = "collector"
+      image = local.collector_image
+      args  = ["--config=/etc/otelcol/config.yaml"]
+
+      resources {
+        limits = {
+          cpu    = "1"
+          memory = "256Mi"
+        }
+      }
+
+      volume_mounts {
+        name       = "collector-config"
+        mount_path = "/etc/otelcol"
+      }
+
+      startup_probe {
+        http_get {
+          path = "/"
+          port = 13133
+        }
+        period_seconds    = 2
+        failure_threshold = 15
+      }
+    }
+
+    volumes {
+      name = "collector-config"
+      secret {
+        secret = google_secret_manager_secret.collector.secret_id
+        items {
+          version = "latest"
+          path    = "config.yaml"
+        }
+      }
+    }
   }
 
   lifecycle {
@@ -282,7 +501,12 @@ resource "google_cloud_run_v2_service" "app" {
     ]
   }
 
-  depends_on = [google_project_service.api, google_project_service.iap]
+  depends_on = [
+    google_project_service.api,
+    google_project_service.iap,
+    google_secret_manager_secret_version.collector,
+    google_secret_manager_secret_iam_member.collector,
+  ]
 }
 
 # With members, IAP calls the service for them: its agent needs to be allowed to. A project
@@ -315,11 +539,11 @@ output "urls" {
 `
 
 export default (project) => {
-  const { appDir, repo, deployEnvs } = project
+  const { appDir, repo, deployEnvs, slug } = project
   return {
-    dependencies: ['hono', '@hono/node-server'],
+    dependencies: PACKAGES,
     entries: ['server/index.ts'],
-    devDependencies: repo === '.' ? [] : ['hono', '@hono/node-server'],
+    devDependencies: repo === '.' ? [] : PACKAGES,
     next: [
       ...INFRA.next,
       `make -C .devtools deploy ENV=${deployEnvs[0]} # <service>-${deployEnvs[0]}, from this machine`
@@ -330,7 +554,12 @@ export default (project) => {
       'server/app.test.ts': serverAppTest,
       'server/site.ts': serverSite,
       'server/site.test.ts': serverSiteTest,
-      'server/index.ts': serverIndex
+      'server/telemetry.ts': serverTelemetry(slug),
+      'server/telemetry.test.ts': serverTelemetryTest,
+      'server/index.ts': serverIndex,
+      ...Object.fromEntries(
+        Object.entries(loggerFiles()).map(([name, source]) => [`server/${name}`, source])
+      )
     },
     repoFiles: {
       Dockerfile: dockerfile(appDir),
