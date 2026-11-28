@@ -5,7 +5,7 @@
 # from the template's root.
 #
 # It manages the make target (.devtools/backstage.mk) and the generator in .devtools/backstage/.
-# `make -C .devtools backstage-gen SITE=hono` writes apps/site and apps/admin once, the admin
+# `make -C .devtools backstage-gen SITE=hono|spa` writes apps/site and apps/admin once, the admin
 # worker, the starter block registry and the site flavour, and from then on those are the
 # project's. The package is private: .npmrc maps its scope to GitHub Packages and
 # pnpm-workspace.yaml exempts it from the release cooldown.
@@ -47,6 +47,21 @@ file  .devtools/backstage/templates/hono/apps/site/worker/index.test.ts.tpl
 file  .devtools/backstage/templates/hono/apps/site/worker/index.ts.tpl
 file  .devtools/backstage/templates/hono/eslint.config.js.tpl
 file  .devtools/backstage/templates/hono/knip.json.tpl
+file  .devtools/backstage/templates/spa/.prettierignore.tpl
+file  .devtools/backstage/templates/spa/apps/site/public/_headers.tpl
+file  .devtools/backstage/templates/spa/apps/site/src/content/client.ts.tpl
+file  .devtools/backstage/templates/spa/apps/site/src/content/embedded.ts.tpl
+file  .devtools/backstage/templates/spa/apps/site/src/content/page-content.tsx.tpl
+file  .devtools/backstage/templates/spa/apps/site/src/content/queries.ts.tpl
+file  .devtools/backstage/templates/spa/apps/site/src/locales/en/common.json.tpl
+file  .devtools/backstage/templates/spa/apps/site/src/main.tsx.tpl
+file  .devtools/backstage/templates/spa/apps/site/src/router.test.tsx.tpl
+file  .devtools/backstage/templates/spa/apps/site/src/routes/$.tsx.tpl
+file  .devtools/backstage/templates/spa/apps/site/vite.config.ts.tpl
+file  .devtools/backstage/templates/spa/apps/site/worker/index.test.ts.tpl
+file  .devtools/backstage/templates/spa/apps/site/worker/index.ts.tpl
+file  .devtools/backstage/templates/spa/apps/site/worker/manifest.ts.tpl
+file  .devtools/backstage/templates/spa/knip.json.tpl
 file  .devtools/backstage/templates/worker/tsconfig.json.tpl
 file  .devtools/backstage/wrangler.mjs
 

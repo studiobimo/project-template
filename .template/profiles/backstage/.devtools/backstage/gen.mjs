@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -27,6 +27,15 @@ const FLAVOURS = {
     workerBudgets: [dirs.site],
     prepare: async () => {},
     steps: []
+  },
+  spa: {
+    templates: ['spa'],
+    ownsSite: false,
+    dependencies: [],
+    devDependencies: [],
+    workerBudgets: [],
+    prepare: generateSpaSite,
+    steps: [writeRouteTree]
   }
 }
 
@@ -116,7 +125,9 @@ const sourceFiles = (assets) => ({
   ...workerConfig(dirs.admin),
   ...Object.assign(
     {},
-    ...flavour.templates.map((name) => templates(name, { [tokens.root]: toRoot(dirs.site) }))
+    ...flavour.templates.map((name) =>
+      templates(name, { [tokens.root]: toRoot(dirs.site), [tokens.entry]: BACKSTAGE.spa.entry })
+    )
   )
 })
 
@@ -171,6 +182,21 @@ function exportRegistry() {
   const path = join(dirs.site, 'package.json')
   const current = JSON.parse(read(path))
   writeFileSync(join(root, path), json({ ...current, exports: BACKSTAGE.siteExports }))
+}
+
+function writeRouteTree() {
+  runInRoot('pnpm', ['--filter', `./${dirs.site}`, 'exec', 'vite', 'build'])
+}
+
+async function generateSpaSite() {
+  runInRoot('node', [BACKSTAGE.spa.generator, 'app'])
+  const stale = [
+    ...BACKSTAGE.spa.replaced.map((path) => join(dirs.site, path)),
+    ...BACKSTAGE.spa.replacedAtRoot
+  ]
+  for (const path of stale) rmSync(join(root, path), { force: true })
+  runInRoot('pnpm', ['--filter', `./${dirs.site}`, 'remove', ...BACKSTAGE.spa.unusedDependencies])
+  exportRegistry()
 }
 
 preflight()

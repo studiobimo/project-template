@@ -21,11 +21,31 @@ export const BACKSTAGE = {
     workspace: 'pnpm-workspace.yaml'
   },
   defaultSite: 'hono',
+  spa: {
+    generator: '.devtools/scripts/gen.mjs',
+    entry: 'src/main.tsx',
+    unusedDependencies: ['hono'],
+    replacedAtRoot: ['knip.json', '.prettierignore'],
+    replaced: [
+      'index.html',
+      'vite.config.ts',
+      'wrangler.jsonc',
+      '.dev.vars.example',
+      'worker/tsconfig.json',
+      'worker/index.ts',
+      'worker/index.test.ts',
+      'src/main.tsx',
+      'src/router.test.tsx',
+      'src/routes/index.tsx',
+      'src/locales/en/common.json'
+    ]
+  },
   tokens: {
     sitePackage: '__SITE_PACKAGE__',
     root: '__ROOT__',
     options: '__OPTIONS__',
-    migrations: '__MIGRATIONS__'
+    migrations: '__MIGRATIONS__',
+    entry: '__CLIENT_ENTRY__'
   },
   ports: { site: 5173, admin: 5174 },
   workspacePackages: ['apps/*', 'packages/*'],
