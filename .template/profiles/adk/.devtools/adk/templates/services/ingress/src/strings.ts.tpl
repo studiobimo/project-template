@@ -14,7 +14,6 @@ export const INGRESS = {
   },
   signatures: { githubPrefix: 'sha256=', slackVersion: 'v0' },
   events: { githubPullRequest: 'pull_request', githubPing: 'ping' },
-  spans: { request: (path: string) => `ingress ${path}` },
   env: {
     githubSecret: 'GITHUB_WEBHOOK_SECRET',
     slackSecret: 'SLACK_SIGNING_SECRET',
@@ -27,6 +26,7 @@ export const INGRESS = {
     unauthorized: 'bad signature',
     notFound: 'not found',
     badRequest: 'bad request',
+    failed: 'could not handle the request',
     unavailable: 'could not queue the event',
     usage: 'usage: /review owner/repo#123',
     missingSecret: (name: string) => `${name} is not set`

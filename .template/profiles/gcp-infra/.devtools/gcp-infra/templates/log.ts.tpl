@@ -16,7 +16,7 @@ export const LOG = {
 export type Severity = keyof typeof LOG.severities
 export type Fields = Record<string, unknown>
 
-export const serializeError = (error: Error): Fields => ({
+const serializeError = (error: Error): Fields => ({
   name: error.name,
   message: error.message,
   stack: error.stack
@@ -50,7 +50,7 @@ export function entry(
   }
 }
 
-export function log(severity: Severity, message: string, fields: Fields = {}): void {
+function log(severity: Severity, message: string, fields: Fields = {}): void {
   const stream = severity === 'error' ? process.stderr : process.stdout
   stream.write(`${JSON.stringify(entry(severity, message, fields))}\n`)
 }

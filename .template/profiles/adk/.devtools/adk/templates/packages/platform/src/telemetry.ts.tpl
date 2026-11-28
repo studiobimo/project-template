@@ -53,5 +53,5 @@ export function injectTraceContext(
   return attributes
 }
 
-export const extractTraceContext = (attributes: Record<string, string> = {}): Context =>
+export const extractTraceContext = (attributes: Record<string, string | undefined> = {}): Context =>
   propagation.extract(ROOT_CONTEXT, attributes)

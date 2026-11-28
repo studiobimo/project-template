@@ -1,21 +1,48 @@
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { SpanKind, SpanStatusCode } from '@opentelemetry/api'
+import { InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 
 import { serve, type Handler } from './http.ts'
-import { HTTP } from './strings.ts'
+import { LOG } from './log.ts'
+import { HTTP, TELEMETRY } from './strings.ts'
+import { startTelemetry } from './telemetry.ts'
+
+const PARENT = {
+  traceId: '0af7651916cd43dd8448eb211c80319c',
+  spanId: 'b7ad6b7169203331',
+  header: '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01'
+}
+
+const exporter = new InMemorySpanExporter()
 
 const servers: Server[] = []
 
 async function start(handler: Handler): Promise<string> {
-  const server = serve(handler, 0)
+  const server = serve(handler, { port: 0 })
   servers.push(server)
   await new Promise((resolve) => server.once('listening', resolve))
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 }
 
+const lines = (spy: MockInstance) =>
+  spy.mock.calls.map(([line]) => JSON.parse(String(line)) as Record<string, unknown>)
+
+beforeAll(() => {
+  startTelemetry('test', [{ spanProcessors: [new SimpleSpanProcessor(exporter)] }])
+})
+
+beforeEach(() => {
+  exporter.reset()
+  vi.stubEnv(LOG.env.project, 'demo')
+  vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+})
+
 afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllEnvs()
   for (const server of servers.splice(0)) server.close()
 })
 
@@ -39,8 +66,68 @@ describe('serve', () => {
     const url = await start(async () => {
       throw new Error('boom')
     })
-    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
     const response = await fetch(url, { method: 'POST', body: 'x' })
     expect(response.status).toBe(HTTP.statuses.failed)
+    expect(lines(stderr)[0]).toMatchObject({
+      severity: LOG.severities.error,
+      message: HTTP.messages.failed,
+      error: { message: 'boom' }
+    })
+  })
+
+  it('runs the request in a server span under the incoming traceparent', async () => {
+    const url = await start(async () => ({ status: 200, body: '' }))
+    await fetch(`${url}/push`, { method: 'POST', body: 'x', headers: { traceparent: PARENT.header } })
+    const [span] = exporter.getFinishedSpans()
+    expect(span).toMatchObject({
+      name: TELEMETRY.spans.request('POST', '/push'),
+      kind: SpanKind.SERVER,
+      parentSpanContext: { spanId: PARENT.spanId }
+    })
+    expect(span?.spanContext().traceId).toBe(PARENT.traceId)
+    expect(span?.attributes).toMatchObject({
+      [TELEMETRY.attributes.method]: 'POST',
+      [TELEMETRY.attributes.path]: '/push',
+      [TELEMETRY.attributes.status]: 200
+    })
+  })
+
+  it('logs one line per request with the trace id of its span', async () => {
+    const stdout = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const url = await start(async () => ({ status: 202, body: '' }))
+    await fetch(`${url}/push`, { method: 'POST', body: 'x' })
+    const [span] = exporter.getFinishedSpans()
+    const requests = lines(stdout).filter(({ message }) => message === HTTP.messages.request)
+    expect(requests).toHaveLength(1)
+    expect(requests[0]).toMatchObject({
+      method: 'POST',
+      path: '/push',
+      status: 202,
+      [LOG.keys.trace]: `projects/demo/traces/${span?.spanContext().traceId}`,
+      [LOG.keys.spanId]: span?.spanContext().spanId
+    })
+    expect(requests[0]?.durationMs).toBeGreaterThanOrEqual(0)
+  })
+
+  it('marks the span failed and logs the error with the trace id on a handler failure', async () => {
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const url = await start(async () => {
+      throw new Error('boom')
+    })
+    await fetch(url, { method: 'POST', body: 'x' })
+    const [span] = exporter.getFinishedSpans()
+    expect(span?.status.code).toBe(SpanStatusCode.ERROR)
+    expect(lines(stderr)[0]).toMatchObject({
+      [LOG.keys.trace]: `projects/demo/traces/${span?.spanContext().traceId}`
+    })
+  })
+
+  it('marks the span failed on a 5xx reply', async () => {
+    vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+    const url = await start(async () => ({ status: 503, body: '' }))
+    await fetch(url, { method: 'POST', body: 'x' })
+    expect(exporter.getFinishedSpans()[0]?.status.code).toBe(SpanStatusCode.ERROR)
   })
 })

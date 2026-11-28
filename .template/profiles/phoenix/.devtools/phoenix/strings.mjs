@@ -63,22 +63,23 @@ export const PHOENIX = {
     ],
     'services/worker/src/index.ts': [
       {
-        from: "import { serve, startTelemetry } from '@scope/platform'",
-        to: "import { PubSubPublisher, serve, startTelemetry } from '@scope/platform'"
+        from: "import { pushParent, serve, startTelemetry } from '@scope/platform'",
+        to: "import { PubSubPublisher, pushParent, serve, startTelemetry } from '@scope/platform'"
       },
       {
         from: "import { sessionService } from './sessions.ts'\n",
         after: "import { publishRunCompleted } from './run-completed.ts'\n"
       },
       {
-        from: 'serve(createWorker({ judge: vertexModel(judgeModelName()), sessions }))',
+        from: 'serve(createWorker({ judge: vertexModel(judgeModelName()), sessions }), { parent: pushParent })',
         to: [
           'serve(',
           '  createWorker({',
           '    judge: vertexModel(judgeModelName()),',
           '    sessions,',
           '    onVerdict: publishRunCompleted(new PubSubPublisher(process.env.PUBSUB_TOPIC_SUFFIX))',
-          '  })',
+          '  }),',
+          '  { parent: pushParent }',
           ')'
         ].join('\n')
       }

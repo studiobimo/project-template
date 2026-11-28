@@ -3,6 +3,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { loggerFiles } from '../gcp-infra/log.mjs'
 import { deployEnvsOf, infraFiles } from '../gcp-infra/scaffold.mjs'
 import { kebab } from '../scripts/slug.mjs'
 import { die, inRoot, printNext, templateFiles } from '../typescript/scaffold.mjs'
@@ -74,6 +75,11 @@ function runtimeServicesEdits(text) {
   return added.length === 0 ? [] : [{ from: list[0], to: `runtime_services = toset([${names}])` }]
 }
 
+const platformLogger = () =>
+  Object.fromEntries(
+    Object.entries(loggerFiles()).map(([name, text]) => [`${ADK.dirs.platform}/${name}`, text])
+  )
+
 const kinds = {
   agents() {
     if (!existsSync(join(root, ADK.dirs.contracts))) die(SAY.noWorkspace(GEN.commands.gen))
@@ -103,7 +109,7 @@ const kinds = {
     const missingInfra = Object.fromEntries(
       Object.entries(base).filter(([path]) => !existsSync(join(root, path)))
     )
-    emit({ ...templatesOf(), ...missingInfra })
+    emit({ ...templatesOf(), ...platformLogger(), ...missingInfra })
     contractExports()
     allowBuilds()
     knipEntries()

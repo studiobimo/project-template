@@ -1,6 +1,6 @@
 import type { BaseSessionService } from '@google/adk'
 import { prEvent, type PrEvent, type TriageVerdict } from '@scope/contracts'
-import { consumeTopic, type HttpRequest, type Reply } from '@scope/platform'
+import { consumeTopic, logger, type HttpRequest, type Reply } from '@scope/platform'
 
 import { WORKER } from './strings.ts'
 import { buildTriage, runTriage, type Judge } from './triage.ts'
@@ -28,7 +28,7 @@ export function createWorker({ judge, sessions, onVerdict }: WorkerConfig) {
         return { status: 200, body: JSON.stringify(verdict) }
       })
     } catch (error) {
-      console.error(error)
+      logger.error(WORKER.messages.badPush, { error })
       return { status: 500, body: WORKER.messages.badPush }
     }
   }
