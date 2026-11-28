@@ -66,6 +66,7 @@ export const BACKSTAGE = {
     host: (slug, env) => `${env === 'production' ? '' : `${env}.`}${slug}.example.com`
   },
   local: { siteUrl: 'http://localhost:5173', adminOrigin: 'http://localhost:5174' },
+  dev: { health: '/api/health', attempts: 120, intervalMs: 500 },
   workerDir: (slug, dir) => `dist/${`${slug}-${basename(dir)}`.replaceAll('-', '_')}`,
   workerChunkKib: 1024,
   rateLimit: { firstNamespace: 1001, limit: 5, period: 60 },
@@ -81,13 +82,14 @@ export const SAY = {
     packages: (globs) =>
       `list ${globs.join(' and ')} under packages: at the top of pnpm-workspace.yaml`
   },
+  notReady: (url) => `the admin did not answer ${url}: the site was not started`,
+  running: ({ siteUrl, adminOrigin }) => `site ${siteUrl}  admin ${adminOrigin}`,
   taken: (dir) => `${dir} exists already: this generator writes a project once`,
   next: (devtools) => [
     `pnpm exec wrangler d1 create <name>      # then database_id in apps/admin/wrangler.jsonc, each env`,
     `pnpm exec wrangler kv namespace create SITE   # the id in both wrangler.jsonc files, each env`,
     `pnpm exec wrangler r2 bucket create <name>-media`,
-    `${devtools} migrate                     # the package's D1 migrations, applied locally`,
     `${devtools} check`,
-    `${devtools} dev                         # the site; APP=apps/admin for the admin`
+    `${devtools} backstage-dev               # local migrations, the admin, then the site`
   ]
 }

@@ -18,6 +18,7 @@ requires vite-react-tanstack
 requires cloudflare
 
 file  .devtools/backstage.mk
+file  .devtools/backstage/dev.mjs
 file  .devtools/backstage/gen.mjs
 file  .devtools/backstage/strings.mjs
 file  .devtools/backstage/templates/app/eslint.config.js.tpl

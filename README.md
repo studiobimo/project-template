@@ -286,7 +286,8 @@ manages and what stays per project.
   printf 'typescript\nvite-react-tanstack\ncloudflare\nbackstage\n' >> .template-profiles
   make -C .devtools sync          # then APPS := apps/site apps/admin above `include vite.mk`, and `include backstage.mk`
   export pnpm_config__auth='{"https://npm.pkg.github.com/":{"@":{"authToken":"<read:packages token>"}}}'
-  make -C .devtools backstage-gen SITE=hono   # or spa: apps/, the registry and both wrangler.jsonc; then migrate
+  make -C .devtools backstage-gen SITE=hono   # or spa: apps/, the registry and both wrangler.jsonc
+  make -C .devtools backstage-dev             # local migrations, the admin, then the site
   ```
 
 ## Tool versions

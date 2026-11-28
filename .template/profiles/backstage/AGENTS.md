@@ -26,6 +26,10 @@ in that order before it. Set `APPS := apps/site apps/admin` in `.devtools/Makefi
 - **Migrations come from the package.** `make -C .devtools migrate` applies them locally,
   `REMOTE=1` to the deployed database, `ENV=<env>` for an environment. Run it after every
   package upgrade.
+- **Local dev.** `make -C .devtools backstage-dev` applies the migrations, starts the admin
+  (5174) and, once `/api/health` answers, the site (5173). Both keep D1, KV and R2 in the shared
+  `.dev-state`, and two runtimes opening it at the same moment fail with `SQLITE_BUSY`, so never
+  start them together by hand.
 - **Two site flavours.** `hono` renders every page on the server. `spa` is the usual Vite, React
   and TanStack app whose Worker is still `createSite`, with `client` set: the server renders the
   head, layout and slots around an empty mount, and embeds the page as `#backstage-content`. The
