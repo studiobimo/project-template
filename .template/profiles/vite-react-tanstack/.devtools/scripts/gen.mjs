@@ -91,9 +91,10 @@ async function hostScaffold() {
     repoFiles = {},
     dependencies = [],
     devDependencies = [],
-    next = []
+    next = [],
+    entries = []
   } = (await import(pathToFileURL(path).href)).default(project())
-  return { files, repoFiles, dependencies, devDependencies, next }
+  return { files, repoFiles, dependencies, devDependencies, next, entries }
 }
 
 function install(dependencies, devDependencies, tools) {
@@ -184,12 +185,13 @@ const knipApp = {
   ignore: ['src/components/ui/**'],
   ignoreDependencies: ['shadcn', 'zod']
 }
-const knipConfig = (dir) => {
+const knipConfig = (dir, hostEntries) => {
   const shared = { $schema: 'https://unpkg.com/knip@6/schema.json' }
+  const app = { ...knipApp, entry: [...knipApp.entry, ...hostEntries] }
   const config =
     dir === '.'
-      ? { ...shared, ...knipApp, ignore: ['.devtools/**', ...knipApp.ignore] }
-      : { ...shared, ignore: ['.devtools/**'], workspaces: { [dir]: knipApp } }
+      ? { ...shared, ...app, ignore: ['.devtools/**', ...app.ignore] }
+      : { ...shared, ignore: ['.devtools/**'], workspaces: { [dir]: app } }
   return `${JSON.stringify(config, null, 2)}\n`
 }
 const eslintConfig = (path, rules) => `import { defineConfig } from 'eslint/config'
@@ -510,7 +512,7 @@ const siteFiles = ({ slug, name, description }) => ({
   )}\n`
 })
 
-function repoFiles(slug) {
+function repoFiles(slug, hostEntries) {
   const manifests = workspace
     ? {
         [join(appDir, 'package.json')]: manifest(`${slug}-${kebab(basename(appDir))}`, appScripts),
@@ -526,7 +528,7 @@ ${join(appDir, 'src/routeTree.gen.ts')}
 ${join(appDir, 'src/components/ui/')}
 pnpm-lock.yaml
 `,
-    'knip.json': knipConfig(appDir),
+    'knip.json': knipConfig(appDir, hostEntries),
     '.claude/launch.json': claudeLaunch
   }
 }
@@ -710,7 +712,8 @@ describe('use${P}', () => {
       repoFiles: {},
       dependencies: [],
       devDependencies: [],
-      next: []
+      next: [],
+      entries: []
     }
 
     const written = emit(
@@ -720,7 +723,7 @@ describe('use${P}', () => {
         ...siteFiles({ slug, name, description }),
         ...appSource
       },
-      { ...host.repoFiles, ...repoFiles(slug) }
+      { ...host.repoFiles, ...repoFiles(slug, host.entries) }
     )
 
     if (!installing) {

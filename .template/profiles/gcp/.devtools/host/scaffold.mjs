@@ -542,6 +542,7 @@ export default (project) => {
   const { appDir, repo, deployEnvs, slug } = project
   return {
     dependencies: PACKAGES,
+    entries: ['server/index.ts'],
     devDependencies: repo === '.' ? [] : PACKAGES,
     next: [
       ...INFRA.next,
