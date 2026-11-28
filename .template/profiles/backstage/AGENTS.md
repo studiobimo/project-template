@@ -23,6 +23,7 @@ in that order before it. Set `APPS := apps/site apps/admin` in `.devtools/Makefi
   each environment. Both share the `SITE` and `MEDIA` bindings. The ids in `wrangler.jsonc` are
   placeholders: create the D1 database, KV namespace and R2 bucket per environment and put them
   in.
+- **Observability.** Both `wrangler.jsonc` files take the `cloudflare` profile's logs and traces, restated in each environment.
 - **Migrations come from the package.** `make -C .devtools migrate` applies them locally,
   `REMOTE=1` to the deployed database, `ENV=<env>` for an environment. Run it after every
   package upgrade.
