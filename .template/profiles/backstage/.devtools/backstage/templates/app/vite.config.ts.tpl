@@ -1,3 +1,4 @@
+__IMPORTS__
 import { defineConfig, mergeConfig, type UserConfig } from 'vite'
 
 import { hosting } from '__ROOT__/.devtools/vite/vite.ts'

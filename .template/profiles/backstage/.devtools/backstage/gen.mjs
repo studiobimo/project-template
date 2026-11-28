@@ -86,11 +86,21 @@ function ensureWorkspace() {
 const nodeMajor = read('mise.toml').match(/^node = "(\d+)/m)?.[1] ?? '24'
 const envs = deployEnvsOf(root)
 
-const viteOptions = (port, extra = {}) =>
-  JSON.stringify({ server: { port, strictPort: true }, ...extra })
+const viteOptions = (port, extra = '') =>
+  `{ server: ${JSON.stringify({ port, strictPort: true })}, ${extra} }`
 
-const appFiles = (dir, options) =>
-  templates('app', { [tokens.root]: toRoot(dir), [tokens.options]: options }, dir)
+const adminOptions = viteOptions(BACKSTAGE.ports.admin, 'publicDir: adminClientDirectory()')
+
+const adminImport = `import { adminClientDirectory } from '${BACKSTAGE.package}/admin'`
+
+const appFiles = (dir, options, imports = '') =>
+  templates(
+    'app',
+    { [tokens.root]: toRoot(dir), [tokens.options]: options, [tokens.imports]: imports },
+    dir
+  )
+
+const pinned = (name) => (name === BACKSTAGE.package ? `${name}@${BACKSTAGE.version}` : name)
 
 const workerConfig = (dir) =>
   templates('worker', { [tokens.root]: toRoot(dir) }, join(dir, 'worker'))
@@ -111,16 +121,10 @@ const manifests = () => ({
 const siteConfig = () =>
   flavour.ownsSite ? appFiles(dirs.site, viteOptions(BACKSTAGE.ports.site)) : {}
 
-const sourceFiles = (assets) => ({
-  ...templates('common', {
-    [tokens.sitePackage]: `${slug}-site`,
-    [tokens.migrations]: dirs.migrations
-  }),
+const sourceFiles = () => ({
+  ...templates('common', { [tokens.sitePackage]: `${slug}-site` }),
   ...siteConfig(),
-  ...appFiles(
-    dirs.admin,
-    viteOptions(BACKSTAGE.ports.admin, { publicDir: `${dirs.package}/${assets.directory}` })
-  ),
+  ...appFiles(dirs.admin, adminOptions, adminImport),
   ...workerConfig(dirs.site),
   ...workerConfig(dirs.admin),
   ...Object.assign(
@@ -147,9 +151,9 @@ async function installTools() {
 
 async function install() {
   if (flavour.ownsSite) await installTools()
-  add(dirs.site, [...BACKSTAGE.dependencies.site, ...flavour.dependencies])
+  add(dirs.site, [...BACKSTAGE.dependencies.site, ...flavour.dependencies].map(pinned))
   add(dirs.site, [...BACKSTAGE.dependencies.siteDev, ...flavour.devDependencies], ['--save-dev'])
-  add(dirs.admin, [...BACKSTAGE.dependencies.admin, `${slug}-site@workspace:*`])
+  add(dirs.admin, [...BACKSTAGE.dependencies.admin.map(pinned), `${slug}-site@workspace:*`])
 }
 
 async function installedAssets() {
@@ -163,7 +167,7 @@ async function sources() {
   const assets = await installedAssets()
   const project = (dir) => ({ slug, envs, compatibilityDate, repo: toRoot(dir) })
   return emit({
-    ...sourceFiles(assets),
+    ...sourceFiles(),
     [join(dirs.site, 'wrangler.jsonc')]: siteWrangler(project(dirs.site)),
     [join(dirs.admin, 'wrangler.jsonc')]: adminWrangler(project(dirs.admin), assets)
   })

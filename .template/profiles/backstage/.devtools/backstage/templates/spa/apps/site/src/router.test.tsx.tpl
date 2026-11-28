@@ -1,4 +1,4 @@
-import { CONTENT_API } from '@studiobimo/backstage/site/hono'
+import { CONTENT_API } from '@studiobimo/backstage/site'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router'
 import { render, screen } from '@testing-library/react'
