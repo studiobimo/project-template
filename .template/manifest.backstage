@@ -26,6 +26,18 @@ file  .devtools/backstage/templates/app/tsconfig.node.json.tpl
 file  .devtools/backstage/templates/app/vite.config.ts.tpl
 file  .devtools/backstage/templates/app/vitest.config.ts.tpl
 file  .devtools/backstage/templates/app/worker/tsconfig.json.tpl
+file  .devtools/backstage/templates/common/apps/admin/.dev.vars.example.tpl
+file  .devtools/backstage/templates/common/apps/admin/worker/entry.ts.tpl
+file  .devtools/backstage/templates/common/apps/admin/worker/index.test.ts.tpl
+file  .devtools/backstage/templates/common/apps/admin/worker/index.ts.tpl
+file  .devtools/backstage/templates/common/apps/site/.dev.vars.example.tpl
+file  .devtools/backstage/templates/common/apps/site/src/blocks/component-map.ts.tpl
+file  .devtools/backstage/templates/common/apps/site/src/blocks/components.tsx.tpl
+file  .devtools/backstage/templates/common/apps/site/src/blocks/registry.ts.tpl
+file  .devtools/backstage/templates/common/apps/site/src/blocks/samples.ts.tpl
+file  .devtools/backstage/templates/common/apps/site/src/blocks/schemas.ts.tpl
+file  .devtools/backstage/templates/common/apps/site/src/blocks/thumbnails.ts.tpl
+file  .devtools/backstage/templates/common/apps/site/worker/registry.test.ts.tpl
 file  .devtools/backstage/wrangler.mjs
 
 block .npmrc               backstage

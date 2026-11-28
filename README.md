@@ -275,6 +275,19 @@ manages and what stays per project.
   make -C .devtools phoenix-gen               # infra/phoenix.tf, services/eval, the collector config
   ```
 
+- **`backstage`**, a marketing site with a content admin on Cloudflare, from the private
+  `@studiobimo/backstage` package: two Workers, `apps/site` and `apps/admin` (the package's own
+  admin build), a starter block registry, D1 migrations from the package and the `@studiobimo`
+  registry and release-cooldown settings. It needs `typescript`, `vite-react-tanstack` and
+  `cloudflare`, listed before it. `SITE=hono` renders every page on the server:
+
+  ```sh
+  printf 'typescript\nvite-react-tanstack\ncloudflare\nbackstage\n' >> .template-profiles
+  make -C .devtools sync          # then APPS := apps/site apps/admin above `include vite.mk`, and `include backstage.mk`
+  export pnpm_config__auth='{"https://npm.pkg.github.com/":{"@":{"authToken":"<read:packages token>"}}}'
+  make -C .devtools backstage-gen SITE=hono   # apps/, the registry and both wrangler.jsonc; then migrate
+  ```
+
 ## Tool versions
 
 Every tool the hooks and CI run is pinned in `mise.toml`, with checksums in `mise.lock`. The shared
