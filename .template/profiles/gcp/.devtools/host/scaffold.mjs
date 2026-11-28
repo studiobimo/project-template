@@ -318,6 +318,7 @@ export default (project) => {
   const { appDir, repo, deployEnvs } = project
   return {
     dependencies: ['hono', '@hono/node-server'],
+    entries: ['server/index.ts'],
     devDependencies: repo === '.' ? [] : ['hono', '@hono/node-server'],
     next: [
       ...INFRA.next,

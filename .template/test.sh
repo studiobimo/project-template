@@ -760,12 +760,15 @@ expect 0 "with an image of the app's build" grep -qx 'COPY apps/web/dist ./dist'
 expect 0 "and that build let back in, parent by parent" \
     grep -qx '!/apps/web/dist/' "${run}/.gcloudignore"
 expect 0 "from the first of them" grep -qx '/apps/\*' "${run}/.gcloudignore"
+expect 0 "and knip starts from the server's entry, in that app's workspace" \
+    grep -qF '"server/index.ts"' "${run}/knip.json"
 flat_run="${work}/flat-run"
 generated "${flat_run}" $'gcp-infra\ngcp'
 printf '# Flat Run\n\n[![Lint](https://example.com/b.svg)](https://example.com)\n' >"${flat_run}/README.md"
 expect 0 "and without APP_DIR the server stays at the root" gen_in "${flat_run}" app --no-install
 expect 0 "with the image as it was" grep -qx 'COPY dist ./dist' "${flat_run}/Dockerfile"
 expect 0 "and the upload" grep -qx '!/dist/' "${flat_run}/.gcloudignore"
+expect 0 "and knip starts from the server's entry" grep -qF '"server/index.ts"' "${flat_run}/knip.json"
 expect 0 "a README of only badges falls back to the name" \
     grep -qF "description: 'Flat Run'" "${flat_run}/src/config/site.ts"
 
