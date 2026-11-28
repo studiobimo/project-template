@@ -6,7 +6,7 @@ The `backstage` profile keeps this section, `.devtools/backstage.mk` and `.devto
 in step with the template, on top of `typescript`, `vite-react-tanstack` and `cloudflare`, listed
 in that order before it. Set `APPS := apps/site apps/admin` in `.devtools/Makefile` above
 `include vite.mk`, add `include backstage.mk` after it, and run
-`make -C .devtools backstage-gen SITE=hono` once; from then on `apps/` is the project's.
+`make -C .devtools backstage-gen SITE=hono|spa` once; from then on `apps/` is the project's.
 
 - **Two Workers.** `apps/site` is the public site, `apps/admin` the editors' app: the package's
   own build, so the admin has no client source here. Its `vite.config.ts` sets `publicDir` to
@@ -26,9 +26,18 @@ in that order before it. Set `APPS := apps/site apps/admin` in `.devtools/Makefi
 - **Migrations come from the package.** `make -C .devtools migrate` applies them locally,
   `REMOTE=1` to the deployed database, `ENV=<env>` for an environment. Run it after every
   package upgrade.
-- **The bundle budget measures the Worker**, `dist/<name>_<app>`, not `dist/client`: the admin's
-  client is the package's, and a server-rendered site has none. The `BUNDLE_*@apps/...` lines
-  in `.devtools/Makefile` set it.
+- **Two site flavours.** `hono` renders every page on the server. `spa` is the usual Vite, React
+  and TanStack app whose Worker is still `createSite`, with `client` set: the server renders the
+  head, layout and slots around an empty mount, and embeds the page as `#backstage-content`. The
+  client (`src/main.tsx`) seeds TanStack Query from it, so the first load makes no request, and
+  `src/routes/$.tsx` fetches `/api/content/*` on navigation and renders with `Blocks`. The site's
+  `wrangler.jsonc` keeps plain `assets`, with no SPA fallback and no `run_worker_first`, so every
+  content path reaches the Worker. `vite.config.ts` builds the client first, with a manifest, and
+  `worker/manifest.ts` reads it. The block components are shared by both sides: keep them free of
+  Worker and DOM-only code.
+- **The bundle budget** measures the Worker, `dist/<name>_<app>`, where the client is the
+  package's (the admin) or absent (`hono`), and `dist/client` for the `spa` site. The
+  `BUNDLE_*@apps/...` lines in `.devtools/Makefile` set it.
 - **The package is private.** `.npmrc` maps `@studiobimo` to GitHub Packages and holds no
   credential; the cooldown excludes `@studiobimo/*`. Install with
   `pnpm_config__auth='{"https://npm.pkg.github.com/":{"@":{"authToken":"<read:packages>"}}}'`
