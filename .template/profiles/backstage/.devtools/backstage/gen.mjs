@@ -21,9 +21,11 @@ const { read, run: runInRoot, emit, add, patch } = inRoot(root)
 const FLAVOURS = {
   hono: {
     templates: ['hono'],
+    ownsSite: true,
     dependencies: [],
     devDependencies: [],
     workerBudgets: [dirs.site],
+    prepare: async () => {},
     steps: []
   }
 }
@@ -81,8 +83,10 @@ const viteOptions = (port, extra = {}) =>
 const appFiles = (dir, options) =>
   templates('app', { [tokens.root]: toRoot(dir), [tokens.options]: options }, dir)
 
-const manifests = () => ({
-  [join(dirs.admin, 'package.json')]: manifest(`${slug}-admin`, { scripts: BACKSTAGE.appScripts }),
+const workerConfig = (dir) =>
+  templates('worker', { [tokens.root]: toRoot(dir) }, join(dir, 'worker'))
+
+const siteManifests = () => ({
   [join(dirs.site, 'package.json')]: manifest(`${slug}-site`, {
     exports: BACKSTAGE.siteExports,
     scripts: BACKSTAGE.appScripts
@@ -90,22 +94,35 @@ const manifests = () => ({
   'package.json': manifest(slug, { scripts: BACKSTAGE.rootScripts })
 })
 
+const manifests = () => ({
+  [join(dirs.admin, 'package.json')]: manifest(`${slug}-admin`, { scripts: BACKSTAGE.appScripts }),
+  ...(flavour.ownsSite ? siteManifests() : {})
+})
+
+const siteConfig = () =>
+  flavour.ownsSite ? appFiles(dirs.site, viteOptions(BACKSTAGE.ports.site)) : {}
+
 const sourceFiles = (assets) => ({
   ...templates('common', {
     [tokens.sitePackage]: `${slug}-site`,
     [tokens.migrations]: dirs.migrations
   }),
-  ...appFiles(dirs.site, viteOptions(BACKSTAGE.ports.site)),
+  ...siteConfig(),
   ...appFiles(
     dirs.admin,
     viteOptions(BACKSTAGE.ports.admin, { publicDir: `${dirs.package}/${assets.directory}` })
   ),
-  ...Object.assign({}, ...flavour.templates.map((name) => templates(name, {})))
+  ...workerConfig(dirs.site),
+  ...workerConfig(dirs.admin),
+  ...Object.assign(
+    {},
+    ...flavour.templates.map((name) => templates(name, { [tokens.root]: toRoot(dirs.site) }))
+  )
 })
 
 const hostScaffold = () => import(pathToFileURL(join(root, BACKSTAGE.needs.host)).href)
 
-async function install() {
+async function installTools() {
   const { default: scaffold } = await hostScaffold()
   const host = scaffold({ slug, repo: '.', deployEnvs: envs })
   runInRoot('pnpm', [
@@ -115,6 +132,10 @@ async function install() {
     ...toolDependencies(nodeMajor),
     ...host.devDependencies
   ])
+}
+
+async function install() {
+  if (flavour.ownsSite) await installTools()
   add(dirs.site, [...BACKSTAGE.dependencies.site, ...flavour.dependencies])
   add(dirs.site, [...BACKSTAGE.dependencies.siteDev, ...flavour.devDependencies], ['--save-dev'])
   add(dirs.admin, [...BACKSTAGE.dependencies.admin, `${slug}-site@workspace:*`])
@@ -146,8 +167,15 @@ function budgetWorkers() {
   patch(BACKSTAGE.needs.makefile, [{ from: apps, to: `${apps}\n${lines.join('\n')}` }])
 }
 
+function exportRegistry() {
+  const path = join(dirs.site, 'package.json')
+  const current = JSON.parse(read(path))
+  writeFileSync(join(root, path), json({ ...current, exports: BACKSTAGE.siteExports }))
+}
+
 preflight()
 ensureWorkspace()
+await flavour.prepare()
 emit(manifests())
 await install()
 const written = await sources()
