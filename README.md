@@ -279,13 +279,14 @@ manages and what stays per project.
   `@studiobimo/backstage` package: two Workers, `apps/site` and `apps/admin` (the package's own
   admin build), a starter block registry, D1 migrations from the package and the `@studiobimo`
   registry and release-cooldown settings. It needs `typescript`, `vite-react-tanstack` and
-  `cloudflare`, listed before it. `SITE=hono` renders every page on the server:
+  `cloudflare`, listed before it. `SITE=hono` renders every page on the server; `SITE=spa` makes
+  the site the usual React app, which reads the page the Worker embedded and fetches the rest:
 
   ```sh
   printf 'typescript\nvite-react-tanstack\ncloudflare\nbackstage\n' >> .template-profiles
   make -C .devtools sync          # then APPS := apps/site apps/admin above `include vite.mk`, and `include backstage.mk`
   export pnpm_config__auth='{"https://npm.pkg.github.com/":{"@":{"authToken":"<read:packages token>"}}}'
-  make -C .devtools backstage-gen SITE=hono   # apps/, the registry and both wrangler.jsonc; then migrate
+  make -C .devtools backstage-gen SITE=hono   # or spa: apps/, the registry and both wrangler.jsonc; then migrate
   ```
 
 ## Tool versions

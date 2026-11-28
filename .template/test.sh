@@ -480,7 +480,7 @@ backstage_listed_after_what_it_requires() {
 refused_flavour_is_named() {
     local refusal
     refusal="$(in_repo "${workers}" mise exec -- node .devtools/backstage/gen.mjs --site nope 2>&1 || true)"
-    [[ "${refusal}" == *'choose hono'* ]]
+    [[ "${refusal}" == *'choose hono or spa'* ]]
 }
 backstage_files="${src}/.template/profiles/backstage/.devtools/backstage"
 expect 0 "the backstage profile is listed after typescript, vite-react-tanstack and cloudflare" \
@@ -490,6 +490,8 @@ expect 1 "its generator needs APPS and the hosting profile first" \
 expect 1 "and refuses a site flavour it does not have" \
     in_repo "${workers}" mise exec -- node .devtools/backstage/gen.mjs --site nope
 expect 0 "naming the flavours it has" refused_flavour_is_named
+expect 0 "it has a template directory for each flavour it names" \
+    test -d "${backstage_files}/templates/hono" -a -d "${backstage_files}/templates/spa"
 expect 0 "every template file the generator copies is in the manifest" \
     test "$(find "${backstage_files}/templates" -type f | wc -l | tr -d ' ')" \
         = "$(grep -c '^file  \.devtools/backstage/templates/' "${src}/.template/manifest.backstage")"
