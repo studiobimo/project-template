@@ -20,7 +20,7 @@
 #                        Gemini or Claude through Vertex AI, evals, the graph as JSON
 #   infra/               topics, subscriptions (push, ordering, dead letter), secrets and the
 #                        Cloud Run services with an OpenTelemetry Collector sidecar, next to
-#                        what gcp-infra writes
+#                        what gcp-infra writes (the collector's config and secret)
 #
 # Adding the profile to a project: `include adk.mk` from .devtools/Makefile, after
 # typescript.mk. If the project already has the blocks below, wrap them in the markers first.
@@ -31,7 +31,6 @@ requires typescript
 file  .devtools/adk.mk
 file  .devtools/adk/gen.mjs
 file  .devtools/adk/strings.mjs
-file  .devtools/adk/templates/infra/collector.yaml.tpl
 file  .devtools/adk/templates/infra/pubsub.tf.tpl
 file  .devtools/adk/templates/infra/secrets.tf.tpl
 file  .devtools/adk/templates/infra/service.tf.tpl

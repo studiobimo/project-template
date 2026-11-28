@@ -415,6 +415,15 @@ expect 0 "with Workload Identity for the deploy workflow" \
     grep -qF 'google_iam_workload_identity_pool_provider' "${infra}/infra/deploy.tf"
 expect 0 "the Vertex AI and Telemetry APIs" grep -qF 'telemetry.googleapis.com' "${infra}/infra/main.tf"
 expect 1 "and no Cloud Run service" grep -rqF google_cloud_run_v2_service "${infra}/infra"
+expect 0 "the collector's config, which exports traces to the Telemetry API" \
+    grep -qF 'https://telemetry.googleapis.com' "${infra}/infra/collector.yaml"
+expect 0 "its secret, readable by every runtime account" \
+    grep -qF 'for_each  = local.runtime_accounts' "${infra}/infra/telemetry.tf"
+expect 0 "every template file it ships is in the manifest" \
+    test "$(find "${src}/.template/profiles/gcp-infra/.devtools/gcp-infra/templates" -type f | wc -l | tr -d ' ')" \
+        = "$(grep -c '^file  \.devtools/gcp-infra/templates/' "${src}/.template/manifest.gcp-infra")"
+expect 0 "and none carries a comment" \
+    test -z "$(grep -rlE '^\s*(//|/\*)' "${src}/.template/profiles/gcp-infra/.devtools/gcp-infra/templates" --include='*.ts.tpl')"
 expect 1 "and no members, which belong to the hosting profile" grep -qF members "${infra}/infra/project.auto.tfvars.json"
 expect 1 "refuses to overwrite it" in_repo "${infra}" mise exec -- node .devtools/gcp-infra/gen.mjs
 

@@ -33,25 +33,3 @@ resource "google_secret_manager_secret_iam_member" "webhook" {
   role      = "roles/secretmanager.secretAccessor"
   member    = google_service_account.runtime["ingress-${each.value.environment}"].member
 }
-
-resource "google_secret_manager_secret" "collector" {
-  secret_id = "otel-collector-config"
-
-  replication {
-    auto {}
-  }
-
-  depends_on = [google_project_service.api]
-}
-
-resource "google_secret_manager_secret_version" "collector" {
-  secret      = google_secret_manager_secret.collector.id
-  secret_data = file("${path.module}/collector.yaml")
-}
-
-resource "google_secret_manager_secret_iam_member" "collector" {
-  for_each  = local.adk_instances
-  secret_id = google_secret_manager_secret.collector.secret_id
-  role      = "roles/secretmanager.secretAccessor"
-  member    = google_service_account.runtime[each.key].member
-}

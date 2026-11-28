@@ -12,7 +12,6 @@ locals {
     for pair in setproduct(local.environments, local.adk_services) :
     "${pair[1]}-${pair[0]}" => { environment = pair[0], service = pair[1] }
   }
-  collector_image = "us-docker.pkg.dev/cloud-ops-agents-artifacts/google-cloud-opentelemetry-collector/otelcol-google:0.128.0"
 
   adk_worker_env = {}
 
