@@ -1,5 +1,5 @@
 import '@vitejs/plugin-react/preamble'
-import { CONTENT_API } from '@studiobimo/backstage/site/hono'
+import { CONTENT_API } from '@studiobimo/backstage/site'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'

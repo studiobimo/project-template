@@ -1,20 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
+import { migrationStatements } from '@studiobimo/backstage/testing'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getPlatformProxy } from 'wrangler'
 
 import app from './index.ts'
 
-const MIGRATIONS = join(import.meta.dirname, '..', '__MIGRATIONS__')
-const STATEMENT_BREAK = '--> statement-breakpoint'
-
-const statements = readdirSync(MIGRATIONS)
-  .filter((file) => file.endsWith('.sql'))
-  .sort()
-  .flatMap((file) => readFileSync(join(MIGRATIONS, file), 'utf8').split(STATEMENT_BREAK))
-  .map((statement) => statement.trim())
-  .filter(Boolean)
+const statements = migrationStatements()
 
 const platform = await getPlatformProxy<Env>({ persist: false })
 const env = { ...platform.env, DEV_AUTH: 'true' }

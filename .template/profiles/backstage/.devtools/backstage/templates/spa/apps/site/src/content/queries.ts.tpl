@@ -1,5 +1,10 @@
-import type { SiteSnapshot, Snapshot } from '@studiobimo/backstage/site'
-import { CONTENT_API, type ClientContent } from '@studiobimo/backstage/site/hono'
+import {
+  CONTENT_API,
+  isEntrySnapshot,
+  type ClientContent,
+  type SiteSnapshot,
+  type Snapshot
+} from '@studiobimo/backstage/site'
 import { queryOptions, type QueryClient } from '@tanstack/react-query'
 
 const NOT_FOUND = 404
@@ -38,5 +43,5 @@ export const siteQueryOptions = (locale: string) =>
 export function seedContent(queryClient: QueryClient, path: string, content: ClientContent) {
   const { snapshot, site } = content
   queryClient.setQueryData(siteQueryOptions(snapshot.locale).queryKey, site)
-  if ('blocks' in snapshot) queryClient.setQueryData(pageQueryOptions(path).queryKey, snapshot)
+  if (!isEntrySnapshot(snapshot)) queryClient.setQueryData(pageQueryOptions(path).queryKey, snapshot)
 }

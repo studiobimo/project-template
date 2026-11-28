@@ -14,6 +14,7 @@ export const BACKSTAGE = {
   },
   templateSuffix: '.tpl',
   package: '@studiobimo/backstage',
+  version: '^0.13.1',
   needs: {
     vite: '.devtools/vite.mk',
     host: '.devtools/host/scaffold.mjs',
@@ -44,7 +45,7 @@ export const BACKSTAGE = {
     sitePackage: '__SITE_PACKAGE__',
     root: '__ROOT__',
     options: '__OPTIONS__',
-    migrations: '__MIGRATIONS__',
+    imports: '__IMPORTS__',
     entry: '__CLIENT_ENTRY__'
   },
   ports: { site: 5173, admin: 5174 },

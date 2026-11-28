@@ -1,3 +1,4 @@
+import { validateBlockContent } from '@studiobimo/backstage'
 import { describe, expect, it } from 'vitest'
 
 import { registry } from '../src/blocks/registry.ts'
@@ -14,6 +15,6 @@ describe('the registry', () => {
 
   it.each(pickable)('accepts the sample of %s', (name) => {
     const block = registry.get(name)!
-    expect(block.schema.safeParse(PREVIEW_SAMPLES[name]).success).toBe(true)
+    expect(validateBlockContent(block, block.version, PREVIEW_SAMPLES[name]).ok).toBe(true)
   })
 })

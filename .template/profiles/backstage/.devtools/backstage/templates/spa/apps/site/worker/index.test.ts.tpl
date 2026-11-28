@@ -1,4 +1,4 @@
-import { CONTENT_API } from '@studiobimo/backstage/site/hono'
+import { CONTENT_API } from '@studiobimo/backstage/site'
 import { describe, expect, it } from 'vitest'
 
 import { ABOUT } from '../src/test/fixtures.ts'
