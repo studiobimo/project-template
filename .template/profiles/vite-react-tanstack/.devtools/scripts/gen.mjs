@@ -5,10 +5,10 @@ import { basename, dirname, join, matchesGlob, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
-import { appDirOf, readFromRoot } from './app-dir.mjs'
+import { appDirOf, deployEnvsOf, readFromRoot } from './app-dir.mjs'
 import { die, printNext, run as runIn, writeNew } from '../typescript/scaffold.mjs'
 import { kebab, words } from './slug.mjs'
-import { genMessages as say, genNext } from './strings.mjs'
+import { genMessages as say, genNext, toolDependencies } from './strings.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -18,11 +18,7 @@ const appDir = appDirOf(root)
 const app = join(root, appDir)
 const workspace = appDir !== '.'
 
-const deployEnvs = read('.devtools/Makefile')
-  .match(/^DEPLOY_ENVS\s*[:?]?=([^#\n]*)/m)?.[1]
-  .trim()
-  .split(/\s+/)
-  .filter(Boolean) ?? ['development', 'production']
+const deployEnvs = deployEnvsOf(root)
 
 function workspaceListsApp() {
   const [, list = ''] =
@@ -224,30 +220,6 @@ const appDevDependencies = [
   '@testing-library/jest-dom',
   'shadcn',
   'tailwindcss'
-]
-
-const toolDependencies = (nodeMajor) => [
-  'vite',
-  '@vitejs/plugin-react',
-  '@tanstack/router-plugin',
-  'tailwindcss',
-  '@tailwindcss/vite',
-  'typescript@~6.0.3',
-  `@types/node@^${nodeMajor}`,
-  'vitest',
-  'jsdom',
-  'eslint',
-  '@eslint/js',
-  'typescript-eslint',
-  'globals',
-  'eslint-plugin-react-hooks',
-  'eslint-plugin-react-refresh',
-  'eslint-plugin-jsx-a11y',
-  '@tanstack/eslint-plugin-query',
-  '@tanstack/eslint-plugin-router',
-  'eslint-plugin-i18next',
-  'prettier',
-  'knip'
 ]
 
 const claudeLaunch = `{

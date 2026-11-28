@@ -1,0 +1,6 @@
+# >>> template:backstage
+# @studiobimo/backstage is younger than the cooldown the day it is released, and this project
+# takes every release of it.
+minimumReleaseAgeExclude:
+  - '@studiobimo/*'
+# <<< template:backstage

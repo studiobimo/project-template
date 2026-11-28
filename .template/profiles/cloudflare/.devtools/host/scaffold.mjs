@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 
-const compatibilityDate = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+export const compatibilityDate = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
 
 const workerIndex = `import { Hono } from 'hono'
 import { secureHeaders } from 'hono/secure-headers'

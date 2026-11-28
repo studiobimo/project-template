@@ -1,0 +1,33 @@
+# The backstage profile: a marketing site and its content admin on Cloudflare, from the
+# @studiobimo/backstage package. Opt in with `backstage` in the project's .template-profiles,
+# after typescript, vite-react-tanstack and cloudflare, which it needs. Same syntax as
+# .template/manifest, but every path is read from .template/profiles/backstage/ rather than
+# from the template's root.
+#
+# It manages the make target (.devtools/backstage.mk) and the generator in .devtools/backstage/.
+# `make -C .devtools backstage-gen SITE=hono` writes apps/site and apps/admin once, the admin
+# worker, the starter block registry and the site flavour, and from then on those are the
+# project's. The package is private: .npmrc maps its scope to GitHub Packages and
+# pnpm-workspace.yaml exempts it from the release cooldown.
+#
+# Adding the profile to a project: set `APPS := apps/site apps/admin` in .devtools/Makefile
+# above `include vite.mk`, and `include backstage.mk` after it.
+
+requires typescript
+requires vite-react-tanstack
+requires cloudflare
+
+file  .devtools/backstage.mk
+file  .devtools/backstage/gen.mjs
+file  .devtools/backstage/strings.mjs
+file  .devtools/backstage/templates/app/eslint.config.js.tpl
+file  .devtools/backstage/templates/app/tsconfig.json.tpl
+file  .devtools/backstage/templates/app/tsconfig.node.json.tpl
+file  .devtools/backstage/templates/app/vite.config.ts.tpl
+file  .devtools/backstage/templates/app/vitest.config.ts.tpl
+file  .devtools/backstage/templates/app/worker/tsconfig.json.tpl
+file  .devtools/backstage/wrangler.mjs
+
+block .npmrc               backstage
+block pnpm-workspace.yaml  backstage
+block AGENTS.md            backstage
