@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.16.0](https://github.com/studiobimo/project-template/compare/v0.15.0...v0.16.0) (2026-11-28)
+
+
+### Features
+
+* **devtools:** add a typescript base profile with turborepo and packages/contracts ([#112](https://github.com/studiobimo/project-template/issues/112)) ([4fc76ff](https://github.com/studiobimo/project-template/commit/4fc76ffe610ccce22d2e8fa4fddb60c8a6e78660))
+* **devtools:** add an adk profile for pub/sub-driven google adk agents on cloud run ([#118](https://github.com/studiobimo/project-template/issues/118)) ([3322469](https://github.com/studiobimo/project-template/commit/33224691f40be3e5a18063974eef8ff1bd5ae968))
+* **devtools:** add an opt-in cloudsql profile ([#119](https://github.com/studiobimo/project-template/issues/119)) ([f02fec9](https://github.com/studiobimo/project-template/commit/f02fec9bcc1834f8e741567ea94b21c3d8cb407a))
+* **devtools:** add an opt-in phoenix profile for adk traces and run evals ([#123](https://github.com/studiobimo/project-template/issues/123)) ([87feb50](https://github.com/studiobimo/project-template/commit/87feb50cee8a2840eab821021a10dcc293d33a4f))
+* **devtools:** add the adk contracts, platform and ingress templates ([#117](https://github.com/studiobimo/project-template/issues/117)) ([6032662](https://github.com/studiobimo/project-template/commit/60326624dda10e901be85f9347aa206bafdb7dc0))
+* **devtools:** add the adk profile skeleton with its generator, make targets and Cloud Run infra ([#116](https://github.com/studiobimo/project-template/issues/116)) ([65371ac](https://github.com/studiobimo/project-template/commit/65371ace851b815d8a243bd49eecb71241ee5c62))
+* **devtools:** add the backstage admin worker and starter registry ([#127](https://github.com/studiobimo/project-template/issues/127)) ([a95120d](https://github.com/studiobimo/project-template/commit/a95120db5905fd3c9f2b45872dab50f6178c408b))
+* **devtools:** add the backstage profile skeleton and its generator ([#126](https://github.com/studiobimo/project-template/issues/126)) ([a85fb61](https://github.com/studiobimo/project-template/commit/a85fb61e02d9f518e7c314a8ef8f54871f3f4446))
+* **devtools:** add the run-completed contract and the eval worker templates ([#122](https://github.com/studiobimo/project-template/issues/122)) ([aebd6bd](https://github.com/studiobimo/project-template/commit/aebd6bdcf392de6587758fecbe18ed8be5a20229))
+* **devtools:** back adk sessions with cloud sql ([#120](https://github.com/studiobimo/project-template/issues/120)) ([cba3694](https://github.com/studiobimo/project-template/commit/cba369482150249799f1622c8dd05aca52612a1d))
+* **devtools:** generate a react spa site for the backstage profile ([#129](https://github.com/studiobimo/project-template/issues/129)) ([0db17a3](https://github.com/studiobimo/project-template/commit/0db17a3044aada2667d5fdc6bb16443af33afafb))
+* **devtools:** generate a server-rendered hono site for the backstage profile ([#128](https://github.com/studiobimo/project-template/issues/128)) ([1e40a0d](https://github.com/studiobimo/project-template/commit/1e40a0d86c0d47b7a55395adae5416128917f448))
+* **devtools:** let a profile manifest require another profile ([#110](https://github.com/studiobimo/project-template/issues/110)) ([81dbdee](https://github.com/studiobimo/project-template/commit/81dbdee6e9886350f205c25bdb701dbac9c7f6c2))
+* **devtools:** run the backstage admin and site together in dev ([#132](https://github.com/studiobimo/project-template/issues/132)) ([0d46383](https://github.com/studiobimo/project-template/commit/0d46383cc948a197ce8d34b6eb04edd951d885ce))
+* **devtools:** split the gcp profile into gcp-infra and its node server part ([#111](https://github.com/studiobimo/project-template/issues/111)) ([addb71f](https://github.com/studiobimo/project-template/commit/addb71ff5895579097ff66a1fe9595434fee2229))
+
+
+### Documentation
+
+* **devtools:** describe the backstage spa flavour and test its generator ([#130](https://github.com/studiobimo/project-template/issues/130)) ([1315bab](https://github.com/studiobimo/project-template/commit/1315bab09decc5dce4b2e3b4532ae86070a7c1e3))
+
 ## [0.15.0](https://github.com/studiobimo/project-template/compare/v0.14.2...v0.15.0) (2026-11-17)
 
 
