@@ -1,21 +1,20 @@
 #!/usr/bin/env node
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { kebab } from '../scripts/slug.mjs'
-import { die, inRoot, printNext } from './scaffold.mjs'
-import { GEN, MESSAGES } from './strings.mjs'
+import { die, inRoot, json, nodeMajorOf, printNext } from './scaffold.mjs'
+import { GEN, MESSAGES, TOOLCHAIN } from './strings.mjs'
 
 const say = MESSAGES.gen
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const { read, run, emit } = inRoot(root)
+const { read, run, emit, ensurePackages } = inRoot(root)
 
 const slug = kebab(basename(root))
 const scope = `@${slug}`
-const nodeMajor = read('mise.toml').match(/^node = "(\d+)/m)?.[1] ?? '24'
+const nodeMajor = nodeMajorOf(read('mise.toml'))
 const pnpmVersion = read('mise.toml').match(/^pnpm = "([^"]+)"/m)?.[1]
-const json = (value) => `${JSON.stringify(value, null, 2)}\n`
 
 const shared = '../../.devtools/typescript'
 const packageFiles = (name, manifest) => ({
@@ -75,14 +74,11 @@ export default defineConfig([node])
 
 const toolDependencies = [
   'turbo',
-  'typescript@~6.0.3',
-  `@types/node@^${nodeMajor}`,
-  'vitest',
-  'eslint',
-  '@eslint/js',
-  'typescript-eslint',
-  'globals',
-  'knip'
+  TOOLCHAIN.packages.typescript,
+  TOOLCHAIN.nodeTypes(nodeMajor),
+  ...TOOLCHAIN.packages.test,
+  ...TOOLCHAIN.packages.lint,
+  TOOLCHAIN.packages.knip
 ]
 
 const contractsFiles = inDir(GEN.dirs.contracts, {
@@ -201,14 +197,6 @@ describe('handle', () => {
 `
   })
 
-function ensureWorkspacePackages() {
-  const file = join(root, 'pnpm-workspace.yaml')
-  const current = read('pnpm-workspace.yaml')
-  if (/^packages:/m.test(current)) return
-  const packages = `packages:\n  - packages/*\n  - ${GEN.dirs.services}/*\n\n`
-  writeFileSync(file, packages + current)
-}
-
 const libraryManifest = {
   exports: { '.': { types: './dist/index.d.ts', default: './dist/index.js' } }
 }
@@ -221,7 +209,7 @@ const kinds = {
   },
   workspace() {
     emit({ ...rootFiles, ...contractsFiles })
-    ensureWorkspacePackages()
+    ensurePackages(['packages/*', `${GEN.dirs.services}/*`])
     run('pnpm', ['add', '--save-dev', '--workspace-root', ...toolDependencies])
     run('pnpm', ['--filter', `./${GEN.dirs.contracts}`, 'add', 'zod'])
     printNext(MESSAGES.next.service, MESSAGES.next.check, MESSAGES.next.commit)

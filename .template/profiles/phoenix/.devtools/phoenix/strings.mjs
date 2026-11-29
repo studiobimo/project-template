@@ -128,7 +128,6 @@ export const PHOENIX = {
 }
 
 export const SAY = {
-  missing: (path, hint) => `${path} is missing: ${hint}`,
   hints: {
     cloudsql: 'make -C .devtools cloudsql-gen first',
     adk: 'list the adk profile, sync and run make -C .devtools adk-gen first'

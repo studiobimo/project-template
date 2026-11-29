@@ -1,8 +1,7 @@
+import { json } from '../typescript/scaffold.mjs'
 import { BACKSTAGE } from './strings.mjs'
 
 const { placeholders, local, rateLimit } = BACKSTAGE
-
-const json = (value) => `${JSON.stringify(value, null, 2)}\n`
 
 const scopeOf = (slug, env, index) => {
   const suffix = env ? `-${env}` : ''

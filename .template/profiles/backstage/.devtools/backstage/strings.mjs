@@ -18,8 +18,7 @@ export const BACKSTAGE = {
   needs: {
     vite: '.devtools/vite.mk',
     host: '.devtools/host/scaffold.mjs',
-    makefile: '.devtools/Makefile',
-    workspace: 'pnpm-workspace.yaml'
+    makefile: '.devtools/Makefile'
   },
   defaultSite: 'hono',
   spa: {

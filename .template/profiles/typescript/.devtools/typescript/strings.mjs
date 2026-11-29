@@ -4,10 +4,23 @@ export const SCAFFOLD = {
   refusing: (paths) => `refusing to overwrite: ${paths.join(', ')}`,
   created: (path) => `  created ${path}`,
   patched: (path) => `  patched ${path}`,
+  missing: (path, hint) => `${path} is missing: ${hint}`,
   anchorMissing: (path, anchor) => `${path} no longer has ${JSON.stringify(anchor)}: patch it by hand`,
   running: (command, args) => `\n$ ${command} ${args.join(' ')}`,
   failed: (command, args) => `${command} ${args[0]} failed`,
   next: (lines) => `\nNext:\n${lines.map((line) => `  ${line}`).join('\n')}`
+}
+
+export const TOOLCHAIN = {
+  workspaceFile: 'pnpm-workspace.yaml',
+  node: { pattern: /^node = "(\d+)/m, fallback: '24' },
+  packages: {
+    typescript: 'typescript@~6.0.3',
+    test: ['vitest'],
+    lint: ['eslint', '@eslint/js', 'typescript-eslint', 'globals'],
+    knip: 'knip'
+  },
+  nodeTypes: (major) => `@types/node@^${major}`
 }
 
 export const GEN = {
