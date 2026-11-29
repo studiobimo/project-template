@@ -1,4 +1,4 @@
-import { PubSub } from '@google-cloud/pubsub'
+import { PubSub, type Topic as PubSubTopic } from '@google-cloud/pubsub'
 import { context, SpanKind, trace, type Context } from '@opentelemetry/api'
 import { parsePushEnvelope, type PushEnvelope } from '@scope/contracts'
 
@@ -25,13 +25,22 @@ export interface Topic<In, Out> {
 export class PubSubPublisher implements Publisher {
   private readonly client = new PubSub()
   private readonly topicSuffix: string
+  private readonly topics = new Map<string, PubSubTopic>()
 
   constructor(topicSuffix = '') {
     this.topicSuffix = topicSuffix
   }
 
+  private topicFor(name: string): PubSubTopic {
+    const cached = this.topics.get(name)
+    if (cached) return cached
+    const created = this.client.topic(name, { messageOrdering: true })
+    this.topics.set(name, created)
+    return created
+  }
+
   async publish(topic: string, { data, orderingKey, attributes }: Message): Promise<string> {
-    const target = this.client.topic(`${topic}${this.topicSuffix}`, { messageOrdering: true })
+    const target = this.topicFor(`${topic}${this.topicSuffix}`)
     try {
       return await target.publishMessage({ data: Buffer.from(data), orderingKey, attributes })
     } catch (error) {

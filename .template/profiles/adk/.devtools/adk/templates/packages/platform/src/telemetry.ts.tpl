@@ -19,10 +19,20 @@ export function startTelemetry(serviceName: string, hooks: OTelHooks[] = []): vo
   propagation.setGlobalPropagator(new W3CTraceContextPropagator())
 }
 
-export async function flushTelemetry(): Promise<void> {
+export async function flushTelemetry(timeoutMs?: number): Promise<void> {
   const provider = trace.getTracerProvider() as { getDelegate?: () => unknown }
   const delegate = provider.getDelegate?.() as { forceFlush?: () => Promise<void> } | undefined
-  await delegate?.forceFlush?.()
+  const flush = delegate?.forceFlush?.()
+  if (!flush || timeoutMs === undefined) return flush
+  let timer: NodeJS.Timeout | undefined
+  const expired = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, timeoutMs)
+  })
+  try {
+    await Promise.race([flush, expired])
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 export function inSpan<T>(

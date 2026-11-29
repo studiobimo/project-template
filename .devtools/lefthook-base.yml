@@ -106,6 +106,7 @@ pre-commit:
       run: mise exec -- uncomment --check {staged_files}
 
 pre-push:
+  parallel: true
   jobs:
     - name: lychee
       glob: '*.md'

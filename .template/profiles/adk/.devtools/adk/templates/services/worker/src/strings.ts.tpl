@@ -7,7 +7,9 @@ export const WORKER = {
     claudePrefix: 'claude',
     defaultLocation: 'us-central1',
     defaultClaudeLocation: 'us-east5',
-    maxTokens: 1024
+    maxTokens: 1024,
+    requestTimeoutMs: 90_000,
+    maxRetries: 2
   },
   env: {
     judgeModel: 'JUDGE_MODEL',

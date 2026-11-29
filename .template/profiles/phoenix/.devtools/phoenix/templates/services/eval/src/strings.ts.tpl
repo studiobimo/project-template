@@ -7,7 +7,8 @@ export const EVAL = {
     annotationsPath: '/v1/span_annotations?sync=true',
     annotatorKind: 'LLM',
     annotationName: 'verdict-quality',
-    json: 'application/json'
+    json: 'application/json',
+    requestTimeoutMs: 10_000
   },
   workflows: { score: 'score', prepare: 'prepare', judge: 'run-judge' },
   spans: {
