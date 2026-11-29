@@ -15,18 +15,19 @@ failures=0
 expect() {
     local want="$1" what="$2" got=0
     shift 2
-    "$@" >"${work}/out" 2>&1 || got=$?
+    "$@" >"${out_file}" 2>&1 || got=$?
     if [[ "${got}" == "${want}" ]]; then
         echo "✔ ${what}"
     else
         echo "✖ ${what}: expected exit ${want}, got ${got}" >&2
-        sed 's/^/    /' "${work}/out" >&2
+        sed 's/^/    /' "${out_file}" >&2
         failures=$((failures + 1))
     fi
 }
 
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
+out_file="${work}/out"
 
 # Keep the developer's own git config and any hooks out of the fixtures.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
@@ -34,7 +35,7 @@ export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
 unset TEMPLATE_REPO SETTINGS_REPO NAME SLUG DESC ENVS
 
-copy() {
+build_template_copy() {
     mkdir -p "$1"
     (cd "${template}" && git ls-files -z --cached --others --exclude-standard) \
         | (cd "${template}" && tar --null -T - -cf -) | tar -xf - -C "$1"
@@ -42,6 +43,10 @@ copy() {
     git -C "$1" add -A
     git -C "$1" commit --quiet -m 'chore: copy of the template'
 }
+
+template_copy="${work}/template-copy"
+build_template_copy "${template_copy}"
+copy() { cp -R "${template_copy}" "$1"; }
 
 echo "template-sync"
 src="${work}/src"
@@ -287,15 +292,45 @@ printf 'file   fixture.txt\n' >"${prof}/.template/manifest.fixture"
 
 # Every profile the template ships: each file it lists exists, each block has its markers.
 in_repo() { (cd "$1" && shift && "$@"); }
-for manifest in "${src}"/.template/manifest.*; do
-    name="${manifest##*/manifest.}"
+profile_case() {
+    local manifest="$1" name="${1##*/manifest.}"
     copy "${work}/profile-${name}"
     { sed -n 's/^requires[[:space:]]*//p' "${manifest}"; echo "${name}"; } >"${work}/profile-${name}/.template-profiles"
     expect 0 "the ${name} profile syncs into a project" \
         in_repo "${work}/profile-${name}" .devtools/scripts/template-sync.sh --from "${src}" --ref v9.9.9
     expect 0 "and the project is in step with it" \
         in_repo "${work}/profile-${name}" .devtools/scripts/template-sync.sh --check --from "${src}" --ref v9.9.9
-done
+}
+
+profile_job() {
+    local name="${1##*/}"
+    failures=0
+    out_file="${work}/job-${name}.expect"
+    profile_case "$1"
+    echo "${failures}" >"${work}/job-${name}.failures"
+}
+
+run_in_parallel() {
+    local manifest name pids=() names=() i
+    for manifest in "$@"; do
+        name="${manifest##*/}"
+        profile_job "${manifest}" >"${work}/job-${name}.out" 2>"${work}/job-${name}.err" &
+        pids+=($!)
+        names+=("${name}")
+    done
+    for i in "${!pids[@]}"; do
+        wait "${pids[i]}" || true
+        cat "${work}/job-${names[i]}.out"
+        cat "${work}/job-${names[i]}.err" >&2
+        if [[ -f "${work}/job-${names[i]}.failures" ]]; then
+            failures=$((failures + $(<"${work}/job-${names[i]}.failures")))
+        else
+            echo "✖ ${names[i]} stopped before it finished" >&2
+            failures=$((failures + 1))
+        fi
+    done
+}
+run_in_parallel "${src}"/.template/manifest.*
 
 requirers=(gcp cloudsql)
 for profile in "${requirers[@]}"; do
@@ -536,9 +571,14 @@ expect 1 "fails a chunk over its budget" budget --chunk-kib 0
 
 echo "vite-react-tanstack in an app directory"
 generated() {
-    copy "$1"
-    printf 'typescript\nvite-react-tanstack\n%s\n' "${2:-cloudflare}" >"$1/.template-profiles"
-    in_repo "$1" .devtools/scripts/template-sync.sh --from "${src}" --ref v9.9.9 >/dev/null
+    local hosting="${2:-cloudflare}"
+    local variant="${work}/generated-${hosting//$'\n'/-}"
+    if [[ ! -d "${variant}" ]]; then
+        copy "${variant}"
+        printf 'typescript\nvite-react-tanstack\n%s\n' "${hosting}" >"${variant}/.template-profiles"
+        in_repo "${variant}" .devtools/scripts/template-sync.sh --from "${src}" --ref v9.9.9 >/dev/null
+    fi
+    cp -R "${variant}" "$1"
 }
 gen_in() { (cd "$1" && shift && mise exec -- node .devtools/scripts/gen.mjs "$@"); }
 shop="${work}/acme-shop"

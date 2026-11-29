@@ -1,7 +1,7 @@
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
-import { SpanKind, SpanStatusCode } from '@opentelemetry/api'
+import { SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
 import { InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 
@@ -74,6 +74,18 @@ describe('serve', () => {
       message: HTTP.messages.failed,
       error: { message: 'boom' }
     })
+  })
+
+  it('answers within the flush bound when the telemetry flush hangs', async () => {
+    const real = trace.getTracerProvider()
+    const hung = {
+      getTracer: real.getTracer.bind(real),
+      getDelegate: () => ({ forceFlush: () => new Promise<void>(() => undefined) })
+    }
+    vi.spyOn(trace, 'getTracerProvider').mockReturnValue(hung)
+    const url = await start(async () => ({ status: 200, body: 'ok' }))
+    const response = await fetch(url, { method: 'POST', body: 'x' })
+    expect(response.status).toBe(200)
   })
 
   it('runs the request in a server span under the incoming traceparent', async () => {

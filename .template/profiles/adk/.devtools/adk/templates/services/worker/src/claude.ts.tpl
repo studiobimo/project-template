@@ -53,7 +53,9 @@ export class VertexClaude extends BaseLlm {
       client ??
       (new AnthropicVertex({
         projectId: project,
-        region: location ?? WORKER.models.defaultClaudeLocation
+        region: location ?? WORKER.models.defaultClaudeLocation,
+        timeout: WORKER.models.requestTimeoutMs,
+        maxRetries: WORKER.models.maxRetries
       }) as unknown as ClaudeClient)
   }
 

@@ -15,6 +15,7 @@ export async function annotateSpan(
 ): Promise<void> {
   const response = await send(`${url}${EVAL.phoenix.annotationsPath}`, {
     method: 'POST',
+    signal: AbortSignal.timeout(EVAL.phoenix.requestTimeoutMs),
     headers: { 'content-type': EVAL.phoenix.json, authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
       data: [

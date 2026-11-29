@@ -72,8 +72,10 @@ entries_of() {
         | grep -v '^$' || true
 }
 
-entries_of "${TEMPLATE_IGNORE}" >"${work}/ignored"
-ignored() { grep -Fxq -- "$1" "${work}/ignored"; }
+has_line() { [[ $'\n'"$2"$'\n' == *$'\n'"$1"$'\n'* ]]; }
+
+ignored_paths="$(entries_of "${TEMPLATE_IGNORE}")"
+ignored() { has_line "$1" "${ignored_paths}"; }
 
 # The awk programs below find a block by its marker lines. A marker names the block in
 # full: `template:base` is not the start of `template:baseline`.
@@ -344,6 +346,7 @@ while read -r profile _; do
         entry_key "${kind}" "${path}" "${name}"
     done < <(entries_of "${from}/${TEMPLATE_MANIFEST}.${profile}")
 done < <(entries_of "${profiles}") >"${work}/overridden"
+overridden="$(<"${work}/overridden")"
 
 layer=base
 
@@ -361,7 +364,7 @@ apply_manifest() {
         esac
         [[ -z "${flag}" || "${flag}" == "${FLAG_REQUIRED}" ]] || die "${MSG_SYNC_UNKNOWN_FLAG}" "${flag}" "${path}"
 
-        if [[ "${layer}" == base ]] && grep -Fxq -- "$(entry_key "${kind}" "${path}" "${name}")" "${work}/overridden"; then
+        if [[ "${layer}" == base ]] && has_line "$(entry_key "${kind}" "${path}" "${name}")" "${overridden}"; then
             continue
         fi
 

@@ -23,7 +23,7 @@ export const BUS = {
 
 export const HTTP = {
   defaultPort: 8080,
-  limits: { bodyBytes: 1024 * 1024 },
+  limits: { bodyBytes: 1024 * 1024, flushMs: 2000 },
   statuses: { tooLarge: 413, failed: 500, firstServerError: 500 },
   exitCodes: { crashed: 1 },
   messages: {

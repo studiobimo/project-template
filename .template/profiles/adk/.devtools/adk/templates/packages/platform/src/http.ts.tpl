@@ -33,7 +33,9 @@ const flatten = (headers: Record<string, string | string[] | undefined>) =>
   Object.fromEntries(Object.entries(headers).map(([name, value]) => [name, [value].flat().join(',')]))
 
 const flushQuietly = () =>
-  flushTelemetry().catch((error: unknown) => logger.error(HTTP.messages.flushFailed, { error }))
+  flushTelemetry(HTTP.limits.flushMs).catch((error: unknown) =>
+    logger.error(HTTP.messages.flushFailed, { error })
+  )
 
 function record(span: Span, { method, path }: HttpRequest, status: number, startedAt: number) {
   span.setAttribute(TELEMETRY.attributes.status, status)
