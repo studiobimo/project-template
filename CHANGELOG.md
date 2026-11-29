@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.17.0](https://github.com/studiobimo/project-template/compare/v0.16.0...v0.17.0) (2026-11-29)
+
+
+### Features
+
+* **devtools:** log and trace every cloudflare worker request ([#137](https://github.com/studiobimo/project-template/issues/137)) ([2db1a1c](https://github.com/studiobimo/project-template/commit/2db1a1c09d79886fe10cca356e5a7fecf5575a78))
+* **devtools:** log every adk request and failure with its trace ([#135](https://github.com/studiobimo/project-template/issues/135)) ([2bcf81c](https://github.com/studiobimo/project-template/commit/2bcf81cfb12510590d601a6edc98d59f7b51ae40))
+* **devtools:** trace and log every request to the cloud run server ([#136](https://github.com/studiobimo/project-template/issues/136)) ([b269d4e](https://github.com/studiobimo/project-template/commit/b269d4ec2b6ff54ac002f23a5ca66a0fc76eb843))
+
+
+### Bug Fixes
+
+* **devtools:** start knip from the host's server entry ([#139](https://github.com/studiobimo/project-template/issues/139)) ([421e33d](https://github.com/studiobimo/project-template/commit/421e33d247a07b7df9f667027af8d16149ca4805))
+
+
+### Performance
+
+* **devtools:** speed up the template tests and bound adk service calls ([#141](https://github.com/studiobimo/project-template/issues/141)) ([47adc40](https://github.com/studiobimo/project-template/commit/47adc401de5e6a5e4560a0ed20316061899439bd))
+
 ## [0.16.0](https://github.com/studiobimo/project-template/compare/v0.15.0...v0.16.0) (2026-11-28)
 
 
