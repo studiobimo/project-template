@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 
-import type { LlmRequest } from '@google/adk'
+import { InMemorySessionService, type LlmRequest } from '@google/adk'
 import { evalCasesSchema, prEvent, type PrEvent } from '@scope/contracts'
 import { describe, expect, it } from 'vitest'
 
@@ -60,6 +60,18 @@ describe('the triage workflow', () => {
   it('fails when the judge answers outside the contract', async () => {
     const judge = new ScriptedLlm(() => JSON.stringify({ verdict: 'maybe', reason: 'unsure' }))
     await expect(runTriage(buildTriage(judge), event)).rejects.toThrow()
+  })
+
+  it('leaves no session in memory, whether the run succeeds or fails', async () => {
+    const sessions = new InMemorySessionService()
+    const stored = () =>
+      sessions.getSession({ appName: WORKER.app, userId: WORKER.user, sessionId: event.deliveryId })
+    await runTriage(buildTriage(approving()), event, sessions)
+    expect(await stored()).toBeUndefined()
+
+    const broken = new ScriptedLlm(() => 'not json')
+    await expect(runTriage(buildTriage(broken), event, sessions)).rejects.toThrow()
+    expect(await stored()).toBeUndefined()
   })
 })
 
