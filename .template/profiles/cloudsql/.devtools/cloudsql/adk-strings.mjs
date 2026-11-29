@@ -56,7 +56,6 @@ export const SAY = {
     worker: 'make -C .devtools adk-gen first'
   },
   already: (path) => `${path} already uses Postgres: nothing to do`,
-  patched: (path) => `patched ${path}`,
   next: [
     'make -C .devtools check            # the worker tests run against Postgres in-process',
     'make -C .devtools infra-apply      # the worker gets INSTANCE_CONNECTION_NAME, DB_NAME, DB_USER, DB_PASSWORD',

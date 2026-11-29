@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { kebab } from '../scripts/slug.mjs'
-import { die, inRoot, missingAnchor, printNext, templateFiles } from '../typescript/scaffold.mjs'
-import { GEN } from '../typescript/strings.mjs'
+import { die, inRoot, json, missingAnchor, printNext, templateFiles } from '../typescript/scaffold.mjs'
+import { GEN, SCAFFOLD } from '../typescript/strings.mjs'
 import { PHOENIX, SAY } from './strings.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const slug = kebab(basename(root))
 const scope = `@${slug}/`
 const withScope = (text) => text.replaceAll(PHOENIX.scopeToken, scope)
-const { read, run, emit, patch, add } = inRoot(root)
+const { read, run, emit, patch, add, need } = inRoot(root)
 
 const strip = PHOENIX.contentAttributes
   .map((name) => `${PHOENIX.stripIndent}- delete_key(attributes, "${name}")`)
@@ -44,15 +44,13 @@ const resolve = ({ from, to, after, before, patch: replacement }) => ({
           : `${text(before)}${from}`
 })
 
-const need = (path, hint) => existsSync(join(root, path)) || die(SAY.missing(path, hint))
-
 function preflight() {
   need(PHOENIX.needs.cloudsql, SAY.hints.cloudsql)
   need(PHOENIX.needs.adk, SAY.hints.adk)
   need(PHOENIX.needs.worker, SAY.hints.adk)
   for (const [path, edits] of Object.entries(EDITS)) {
     const anchor = missingAnchor(read(path), edits)
-    if (anchor !== undefined) die(SAY.missing(path, JSON.stringify(anchor)))
+    if (anchor !== undefined) die(SCAFFOLD.missing(path, JSON.stringify(anchor)))
   }
 }
 
@@ -60,7 +58,7 @@ function patchPackage(directory, { main }) {
   const path = join(root, directory, 'package.json')
   const manifest = JSON.parse(readFileSync(path, 'utf8'))
   if (main) manifest.main = main
-  writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`)
+  writeFileSync(path, json(manifest))
 }
 
 preflight()

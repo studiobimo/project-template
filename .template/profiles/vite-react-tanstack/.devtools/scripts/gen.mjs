@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
 import { appDirOf, deployEnvsOf, readFromRoot } from './app-dir.mjs'
-import { die, printNext, run as runIn, writeNew } from '../typescript/scaffold.mjs'
+import { die, json, nodeMajorOf, printNext, run as runIn, writeNew } from '../typescript/scaffold.mjs'
 import { kebab, words } from './slug.mjs'
 import { genMessages as say, genNext, toolDependencies } from './strings.mjs'
 
@@ -71,7 +71,7 @@ function project() {
   const slug = kebab(basename(root))
   const name = readme.match(/^# (.+)$/m)?.[1].trim() ?? pascal(slug)
   const description = readmeDescription(readme) ?? name
-  const nodeMajor = read('mise.toml').match(/^node = "(\d+)/m)?.[1] ?? '24'
+  const nodeMajor = nodeMajorOf(read('mise.toml'))
   return {
     slug,
     name,
@@ -135,7 +135,7 @@ const featureCatalogs = (name, k) => {
   return Object.fromEntries(
     languages().map((language) => [
       `src/locales/${language}/${k}.json`,
-      `${JSON.stringify(catalog, null, 2)}\n`
+      json(catalog)
     ])
   )
 }
@@ -167,7 +167,7 @@ describe('${P}Page', () => {
 const quote = (text) => text.replaceAll('\\', '\\\\').replaceAll("'", "\\'")
 
 const manifest = (packageName, scripts) =>
-  `${JSON.stringify({ name: packageName, private: true, type: 'module', scripts }, null, 2)}\n`
+  json({ name: packageName, private: true, type: 'module', scripts })
 const appScripts = {
   dev: 'vite',
   build: 'vite build',
@@ -192,7 +192,7 @@ const knipConfig = (dir, hostEntries) => {
     dir === '.'
       ? { ...shared, ...app, ignore: ['.devtools/**', ...app.ignore] }
       : { ...shared, ignore: ['.devtools/**'], workspaces: { [dir]: app } }
-  return `${JSON.stringify(config, null, 2)}\n`
+  return json(config)
 }
 const eslintConfig = (path, rules) => `import { defineConfig } from 'eslint/config'
 

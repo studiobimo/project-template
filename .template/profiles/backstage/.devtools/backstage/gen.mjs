@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util'
 import { appsOf, deployEnvsOf } from '../scripts/app-dir.mjs'
 import { kebab } from '../scripts/slug.mjs'
 import { toolDependencies } from '../scripts/strings.mjs'
-import { die, inRoot, printNext, templateFiles } from '../typescript/scaffold.mjs'
+import { die, inRoot, json, nodeMajorOf, printNext, templateFiles } from '../typescript/scaffold.mjs'
 import { GEN } from '../typescript/strings.mjs'
 import { BACKSTAGE, SAY } from './strings.mjs'
 import { adminWrangler, siteWrangler } from './wrangler.mjs'
@@ -16,7 +16,7 @@ import { adminWrangler, siteWrangler } from './wrangler.mjs'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const slug = kebab(basename(root))
 const { dirs, tokens } = BACKSTAGE
-const { read, run: runInRoot, emit, add, patch } = inRoot(root)
+const { read, run: runInRoot, emit, add, patch, ensurePackages } = inRoot(root)
 
 const FLAVOURS = {
   hono: {
@@ -57,8 +57,6 @@ const templates = (directory, replacements, prefix = '') =>
     ).map(([path, contents]) => [join(prefix, path), contents])
   )
 
-const json = (value) => `${JSON.stringify(value, null, 2)}\n`
-
 const manifest = (name, extra = {}) => json({ name, private: true, type: 'module', ...extra })
 
 function preflight() {
@@ -76,14 +74,7 @@ function preflight() {
   if (taken) die(SAY.taken(taken))
 }
 
-function ensureWorkspace() {
-  const text = read(BACKSTAGE.needs.workspace)
-  if (/^packages:/m.test(text)) return
-  const list = BACKSTAGE.workspacePackages.map((glob) => `  - ${glob}\n`).join('')
-  writeFileSync(join(root, BACKSTAGE.needs.workspace), `packages:\n${list}\n${text}`)
-}
-
-const nodeMajor = read('mise.toml').match(/^node = "(\d+)/m)?.[1] ?? '24'
+const nodeMajor = nodeMajorOf(read('mise.toml'))
 const envs = deployEnvsOf(root)
 
 const viteOptions = (port, extra = '') =>
@@ -204,7 +195,7 @@ async function generateSpaSite() {
 }
 
 preflight()
-ensureWorkspace()
+ensurePackages(BACKSTAGE.workspacePackages)
 await flavour.prepare()
 emit(manifests())
 await install()

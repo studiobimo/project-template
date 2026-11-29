@@ -1,4 +1,4 @@
-import { GLYPH } from '../typescript/strings.mjs'
+import { GLYPH, TOOLCHAIN } from '../typescript/strings.mjs'
 
 export const glyph = GLYPH
 export const devtools = 'make -C .devtools'
@@ -56,14 +56,11 @@ export const toolDependencies = (nodeMajor) => [
   '@tanstack/router-plugin',
   'tailwindcss',
   '@tailwindcss/vite',
-  'typescript@~6.0.3',
-  `@types/node@^${nodeMajor}`,
-  'vitest',
+  TOOLCHAIN.packages.typescript,
+  TOOLCHAIN.nodeTypes(nodeMajor),
+  ...TOOLCHAIN.packages.test,
   'jsdom',
-  'eslint',
-  '@eslint/js',
-  'typescript-eslint',
-  'globals',
+  ...TOOLCHAIN.packages.lint,
   'eslint-plugin-react-hooks',
   'eslint-plugin-react-refresh',
   'eslint-plugin-jsx-a11y',
@@ -71,5 +68,5 @@ export const toolDependencies = (nodeMajor) => [
   '@tanstack/eslint-plugin-router',
   'eslint-plugin-i18next',
   'prettier',
-  'knip'
+  TOOLCHAIN.packages.knip
 ]

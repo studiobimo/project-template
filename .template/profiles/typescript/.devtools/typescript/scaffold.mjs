@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 
-import { GLYPH, SCAFFOLD } from './strings.mjs'
+import { GLYPH, SCAFFOLD, TOOLCHAIN } from './strings.mjs'
 
 export const die = (message) => {
   console.error(`${GLYPH.fail} ${message}`)
@@ -25,6 +25,10 @@ export function run(command, args, cwd) {
   const { status, error } = spawnSync(command, args, { cwd, stdio: 'inherit' })
   if (error || status !== 0) die(SCAFFOLD.failed(command, args))
 }
+
+export const json = (value) => `${JSON.stringify(value, null, 2)}\n`
+
+export const nodeMajorOf = (mise) => mise.match(TOOLCHAIN.node.pattern)?.[1] ?? TOOLCHAIN.node.fallback
 
 export const printNext = (...lines) => console.log(SCAFFOLD.next(lines))
 
@@ -50,6 +54,13 @@ export function inRoot(root) {
     read,
     run: (command, args) => run(command, args, root),
     emit: (files) => writeNew(root, files),
+    need: (path, hint) => existsSync(join(root, path)) || die(SCAFFOLD.missing(path, hint)),
+    ensurePackages(globs) {
+      const current = read(TOOLCHAIN.workspaceFile)
+      if (/^packages:/m.test(current)) return
+      const list = globs.map((glob) => `  - ${glob}\n`).join('')
+      writeFileSync(join(root, TOOLCHAIN.workspaceFile), `packages:\n${list}\n${current}`)
+    },
     add: (directory, dependencies, flags = []) =>
       dependencies.length > 0 &&
       run('pnpm', ['--filter', `./${directory}`, 'add', ...flags, ...dependencies], root),
