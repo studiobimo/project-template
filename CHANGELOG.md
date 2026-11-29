@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.1](https://github.com/studiobimo/project-template/compare/v0.17.0...v0.17.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **devtools:** delete the adk worker in-memory session after each run ([#144](https://github.com/studiobimo/project-template/issues/144)) ([b307744](https://github.com/studiobimo/project-template/commit/b3077447bbcf990cc3289d8d1c75ec953925d1be))
+
 ## [0.17.0](https://github.com/studiobimo/project-template/compare/v0.16.0...v0.17.0) (2026-11-29)
 
 
