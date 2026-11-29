@@ -25,7 +25,8 @@ half of `infra/`; from then on they are the project's.
   `services/worker/src/workflows.ts` to have it exported.
 - **Sessions** come from `sessionService()` in `services/worker/src/sessions.ts`: in memory
   until the `cloudsql` profile moves them to Postgres (`cloudsql-adk-gen`), which a workflow
-  that pauses needs. Each run's session is named after the delivery.
+  that pauses needs. Each run's session is named after the delivery; one held in memory is deleted
+  when the run ends.
 
 ### Messages
 
