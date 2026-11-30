@@ -55,6 +55,6 @@ drift: ## Show where this repo differs from the template, without changing anyth
 github: ## Apply the org's GitHub settings and rulesets to this repo (CHECK=1 only compares; DESC=, ENVS=)
 	@DESC="$(DESC)" ENVS="$(ENVS)" $(CURDIR)/scripts/github-setup.sh $(if $(CHECK),--check) $(if $(REF),--ref $(REF))
 
-# Targets of the profiles that have them (gcp-infra, cloudsql), once listed in .template-profiles
+# Targets of the profiles that have them (gcp-infra, cloudsql, go), once listed in .template-profiles
 # and synced: one more word here per profile.
--include $(foreach profile,gcp-infra cloudsql,$(ROOT)/.devtools/$(profile).mk)
+-include $(foreach profile,gcp-infra cloudsql go,$(ROOT)/.devtools/$(profile).mk)

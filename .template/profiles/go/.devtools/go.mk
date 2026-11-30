@@ -1,5 +1,5 @@
-# Managed by studiobimo/project-template (profile go); change it there. Include it from
-# Makefile, after base.mk, and add the project's own targets (and their .PHONY) there.
+# Managed by studiobimo/project-template (profile go); change it there. base.mk includes
+# it; add the project's own targets (and their .PHONY) to Makefile.
 # CI runs these checks in ci-go, so they are in check, for a developer, and not in ci.
 
 GO := cd $(ROOT) && $(MISE_EXEC) go
