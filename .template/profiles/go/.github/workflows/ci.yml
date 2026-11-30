@@ -1,13 +1,12 @@
 name: CI
 
-# Two jobs. `ci` is the org's baseline and validate (`ci / baseline`, `ci / validate`): the
-# hooks, the pull request's title, branch, size and commits, and `make -C .devtools ci`: tests,
-# vet, golangci-lint, the build, the duplication check and the pin check. It is the target a
-# developer runs, at the same versions, so local and CI results match. `check` is the org's
-# toolchain check for Go: tidy modules, formatting, lint, tests with the race detector, a
-# vulnerability scan and a build. It reads the linter version from .golangci-lint-version, which
-# `make ci` fails on when it differs from mise.toml's pin, so the two stay one pin. Managed by studiobimo/project-template (profile go); it replaces the template's own ci.yml for
-# a project that opts in.
+# Two jobs, each an org reusable. `ci` is baseline and validate (`ci / baseline`,
+# `ci / validate`): the hooks, the pull request's title, branch, size and commits, and
+# `make -C .devtools ci`. `go` is ci-go: tidy modules, formatting, golangci-lint, tests with the
+# race detector, a vulnerability scan and a build, with Go and golangci-lint from mise.toml and
+# mise.lock, the pins the hooks and `make -C .devtools check` use. Managed by
+# studiobimo/project-template (profile go); it replaces the template's own ci.yml for a project
+# that opts in.
 #
 # Nothing here reads a secret, so it is safe on pull requests from forks. The caches are restored
 # on every run and saved only by a push to main or develop.
@@ -38,15 +37,8 @@ jobs:
     uses: studiobimo/.github/.github/workflows/ci-project.yml@v1
     with:
       full: ${{ inputs.full || false }}
-      cache-path: |
-        ~/go/pkg/mod
-        ~/.cache/go-build
-        ~/.cache/golangci-lint
-      cache-key-files: |
-        go.sum
-        mise.lock
 
-  check:
+  go:
     permissions:
       contents: read
     uses: studiobimo/.github/.github/workflows/ci-go.yml@v1

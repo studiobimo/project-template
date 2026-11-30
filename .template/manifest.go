@@ -5,17 +5,15 @@
 # Per project, and not listed: go.mod, go.sum, the code, .golangci.yml, and any target specific
 # to the project, which goes in .devtools/Makefile below `include go.mk`.
 #
-# The Makefile targets are go.mk's: build, test, vet, golint, and `go mod tidy` in lock; each
-# but lock is part of check and ci, with a check that .golangci-lint-version, which ci-go reads,
-# is the version mise.toml pins: bump both together. go.mod names the Go version ci-go uses, so
-# keep it at the `go` mise.toml pins. The hooks are in .devtools/lefthook-go.yml.
+# The Makefile targets are go.mk's: build, test, vet and golint in check, and `go mod tidy` in
+# lock. CI runs the same checks in the org's ci-go, which installs go and golangci-lint from
+# mise.toml and mise.lock, so they have no other pin. The hooks are in .devtools/lefthook-go.yml.
 #
 # Adding the profile to a project: `include go.mk` from .devtools/Makefile, after base.mk. If
 # the project already has the lines the blocks below go in, wrap them in the markers first;
 # without them sync appends a second copy of each block.
 
 file  .devtools/go.mk
-file  .golangci-lint-version
 file  .github/workflows/ci.yml
 
 block mise.toml       go
