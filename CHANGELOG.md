@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.1](https://github.com/studiobimo/project-template/compare/v0.18.0...v0.18.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **devtools:** include the go profile's go.mk from base.mk ([#150](https://github.com/studiobimo/project-template/issues/150)) ([b9ecb60](https://github.com/studiobimo/project-template/commit/b9ecb606ef099958a27570509eec917d93cf99ae))
+
 ## [0.18.0](https://github.com/studiobimo/project-template/compare/v0.17.1...v0.18.0) (2026-11-30)
 
 
