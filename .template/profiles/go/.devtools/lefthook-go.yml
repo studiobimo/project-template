@@ -1,0 +1,18 @@
+# Managed by studiobimo/project-template (profile go); change it there.
+# Loaded by the `extends` glob in lefthook.yml. Both jobs skip themselves until the project
+# has a go.mod.
+pre-commit:
+  jobs:
+    - name: gofmt
+      glob: '*.go'
+      skip:
+        - run: test ! -f go.mod
+      run: >-
+        unformatted="$(mise exec -- gofmt -l {staged_files})";
+        test -z "${unformatted}" || { echo "${unformatted}"; exit 1; }
+
+    - name: golangci-lint
+      glob: '*.{go,mod}'
+      skip:
+        - run: test ! -f go.mod
+      run: mise exec -- golangci-lint run ./...

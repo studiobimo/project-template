@@ -1,0 +1,5 @@
+# >>> template:go
+# Inside [tools], after the base block.
+go = "1.27.4"
+golangci-lint = "2.15.0"
+# <<< template:go

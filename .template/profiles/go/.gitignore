@@ -1,0 +1,4 @@
+# >>> template:go
+# What `make build` writes
+/bin/
+# <<< template:go

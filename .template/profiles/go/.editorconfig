@@ -1,0 +1,5 @@
+# >>> template:go
+# gofmt indents with tabs, which the base block's `space` fails.
+[{*.go,go.mod}]
+indent_style = tab
+# <<< template:go
