@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/studiobimo/project-template/compare/v0.17.1...v0.18.0) (2026-11-30)
+
+
+### Features
+
+* **devtools:** add a go profile ([#147](https://github.com/studiobimo/project-template/issues/147)) ([89ead60](https://github.com/studiobimo/project-template/commit/89ead601b0344d2caca2c8d4f85bde15bd50d5b9))
+
 ## [0.17.1](https://github.com/studiobimo/project-template/compare/v0.17.0...v0.17.1) (2026-11-29)
 
 
