@@ -137,8 +137,8 @@ manages and what stays per project.
 - **`go`**, for a Go module: `go` and `golangci-lint` pinned in `mise.toml`, the `build`, `test`,
   `vet` and `golint` targets in `check` (with `go mod tidy` in `lock`), `gofmt` and
   `golangci-lint` hooks, tab indentation for `*.go` and `go.mod`, and a `ci.yml` that adds the
-  org's `ci-go`, which runs those checks with the same pins. `make -C .devtools sync` pulls it;
-  `include go.mk` from `.devtools/Makefile`.
+  org's `ci-go`, which runs those checks with the same pins. `make -C .devtools sync` pulls it,
+  and `base.mk` includes `go.mk`.
 - **`typescript`**, for TypeScript services and libraries in one pnpm workspace: Turborepo under
   make (`turbo run` for build, typecheck and test, `--affected` for narrowed CI), the shared
   tsconfig, ESLint and Vitest configs, one Dockerfile for every service with Node pinned to
