@@ -3,11 +3,14 @@
 
 GO := cd $(ROOT) && $(MISE_EXEC) go
 GOLANGCI_LINT := cd $(ROOT) && $(MISE_EXEC) golangci-lint
+GOLANGCI_LINT_PIN_FILE := $(ROOT)/.golangci-lint-version
 
-.PHONY: build test vet golint go-tidy
+MSG_GOLANGCI_LINT_PIN = $(GLYPH_FAIL) .golangci-lint-version is $${have}, but mise.toml pins v$(call pinned-version,golangci-lint): change them together
 
-check: test vet golint build
-ci: test vet golint build
+.PHONY: build test vet golint go-tidy golangci-lint-pin-check
+
+check: test vet golint build golangci-lint-pin-check
+ci: test vet golint build golangci-lint-pin-check
 lock: go-tidy
 
 build: ## Compile every package into bin/
@@ -24,3 +27,7 @@ golint: ## golangci-lint
 
 go-tidy:
 	$(GO) mod tidy
+
+golangci-lint-pin-check: ## Fail when .golangci-lint-version, which ci-go reads, differs from mise.toml's pin
+	@have="$$(tr -d '[:space:]' < $(GOLANGCI_LINT_PIN_FILE))"; \
+		[ "$${have}" = "v$(call pinned-version,golangci-lint)" ] || { echo "$(MSG_GOLANGCI_LINT_PIN)" >&2; exit 1; }
