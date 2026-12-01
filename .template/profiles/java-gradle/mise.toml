@@ -1,0 +1,4 @@
+# >>> template:java-gradle
+# Inside [tools], after the base block.
+java = "temurin-25.0.5.1+2.0.LTS"
+# <<< template:java-gradle

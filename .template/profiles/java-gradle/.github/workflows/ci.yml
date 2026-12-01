@@ -3,8 +3,8 @@ name: CI
 # Two jobs. `ci` is the org's baseline and validate (`ci / baseline`, `ci / validate`): the
 # hooks, the pull request's title, branch, size and commits, and `make -C .devtools ci`, which
 # for this profile is the duplication check. `check` is the toolchain build, which `ci / validate`
-# cannot run: it needs the JDK `.java-version` names, the Gradle setup and cache, and uploads
-# the jars, none of which ci-project provides. `check` is the same Gradle target
+# cannot run: it needs the JDK mise.toml pins (mise.lock records it), the Gradle setup and
+# cache, and uploads the jars, none of which ci-project provides. `check` is the same Gradle target
 # `make -C .devtools check` runs, so local and CI results match.
 #
 # Managed by studiobimo/project-template (profile java-gradle); it replaces the template's own

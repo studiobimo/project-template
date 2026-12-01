@@ -8,6 +8,10 @@
 # convention plugins read from gradle.properties (nullaway_package, external_source_path,
 # and the publishing project ids).
 #
+# CI gets its JDK from the java pinned in mise.toml and recorded in mise.lock: the org's
+# ci-java-gradle reads no .java-version. Keep the pin's major equal to .java-version, which
+# the Gradle convention plugin and the local hooks still read.
+#
 # Adding a profile to a project for the first time: wrap the lines it already has in
 # lefthook.yml and .github/dependabot.yml in the markers named below (in .gitattributes,
 # replace the project's `*.bat` and `gradlew` lines with the block), `include gradle.mk`
@@ -24,6 +28,7 @@ file  .java-version
 file  .github/workflows/ci.yml
 file  .claude/settings.json
 
+block mise.toml               java-gradle
 block .gitattributes          gradle
 block .github/dependabot.yml  gradle
 file  .devtools/lefthook-java-gradle.yml
