@@ -5,6 +5,17 @@
 #
 #   make -C .devtools setup   # install the tools and wire the hooks
 #   make -C .devtools lint    # the pre-commit hook, over every file
+#
+# A private repo on the Free plan runs no CI on its pull requests (see CONTRIBUTING.md), so
+# the checks move to the pre-push hook. A project opts in with one job in its own `pre-push:`,
+# written outside the template markers:
+#
+#   pre-push:
+#     jobs:
+#       - name: ci
+#         run: make -C .devtools ci CI_FULL=false AFFECTED_BASE=origin/main
+#
+# Use the repo's integration branch for AFFECTED_BASE (origin/develop, say).
 
 # >>> template:base
 extends:

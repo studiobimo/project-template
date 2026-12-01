@@ -78,6 +78,23 @@ it narrows the tests to what changed, into `main` it runs them all, and the `ci:
 them all at once (a target that only a full run executes goes in `FULL_CI_TARGETS`). Editing the
 title re-checks it. A manual run of the CI workflow takes a `full` input.
 
+**Private repos on the Free plan** have no rulesets, so no check is required, and Actions
+minutes are scarce. There the shared workflows skip pull-request CI except for release PRs,
+Dependabot PRs, PRs labelled `ci:full` and manual runs, and the checks run in the `pre-push`
+hook instead. To run the same `ci` target there, add a job to your own `pre-push:` in
+`lefthook.yml`, outside the template markers (a profile's jobs live in
+`.devtools/lefthook-<profile>.yml`, so the two never collide):
+
+```yaml
+pre-push:
+  jobs:
+    - name: ci
+      run: make -C .devtools ci CI_FULL=false AFFECTED_BASE=origin/main
+```
+
+Set `AFFECTED_BASE` to the integration branch (`origin/develop` if the repo has one). The
+job is opt-in: public repos keep CI on every pull request and need not add it.
+
 ### Files the template manages
 
 Some files, and the regions of others between `>>> template:<name>` and `<<< template:<name>`

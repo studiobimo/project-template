@@ -9,6 +9,10 @@ pre-push:
         JAVA_HOME="$(/usr/libexec/java_home -v "$(cat .java-version)" 2>/dev/null || echo "$JAVA_HOME")"
         ./gradlew build -q
 
+    # The same jscpd run `ci` ends with, so copy-paste fails here and not on the pull request.
+    - name: duplication
+      run: make --no-print-directory -C .devtools duplication
+
 pre-commit:
   # Files Gradle writes: its lockfiles, the dependency checksums, the wrapper scripts
   # (gradlew.bat has to keep its CRLF line endings) and the data generators' output.
