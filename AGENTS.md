@@ -30,7 +30,7 @@ built with, and where most of the code lives. Then the pointers below. -->
 .github/workflows/       thin wrappers over studiobimo/.github reusable workflows
 .claude/  .codex/        agent settings and the PreToolUse hook that runs agent-guard.sh
 mise.toml  mise.lock     every tool the hooks and CI run, pinned; .mise/locks/ belongs with them
-lefthook.yml             this project's hooks, on top of the shared ones
+lefthook.yml             this project's hooks, on top of the shared ones (profile hooks: .devtools/lefthook-<profile>.yml)
 .commitlintrc.yaml       commit rules: commitlint's conventional config plus this project's scopes
 AGENTS.md  CLAUDE.md     this guide; CLAUDE.md only imports it
 ```
@@ -67,6 +67,11 @@ violation is caught before it is reviewed.
 - **No comments** in code files. Code that seems to need one gets a well-named helper or clearer
   names instead. A suppression (`eslint-disable`, `@ts-ignore`, `# noqa`) is a finding too: fix
   what the linter flags. `.uncomment.toml` sets what `uncomment` checks, in the pre-commit hook.
+- **Hooks:** put project jobs in `lefthook.yml` under `pre-commit:`/`pre-push:`, outside the
+  template markers; never a committed `lefthook-local.yml` (that is a personal override). On a
+  private repo, CI is skipped on pull requests: add the opt-in `ci` pre-push job from
+  CONTRIBUTING.md (`make -C .devtools ci CI_FULL=false AFFECTED_BASE=origin/<integration branch>`)
+  and run it before opening a pull request.
 - **One source of truth.** Domain logic, validation rules, schemas and configuration values live
   in exactly one place, in application code, tests, build scripts and workflows alike. Replace
   duplication with shared functions or modules: fewer lines through consolidation, never through
