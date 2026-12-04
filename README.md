@@ -152,20 +152,32 @@ manages and what stays per project.
   node .devtools/typescript/gen.mjs service <name>
   ```
 
+- **`vite`**, what every web app built with Vite and TypeScript shares, whatever its framework.
+  It builds on `typescript`, which must be listed above it: that profile keeps the pnpm pin and
+  release cooldown, CI, the strict tsconfig, ESLint and Vitest bases and the shared make targets.
+  This one adds the framework-free Vite, Vitest, ESLint and tsconfig bases that the project's own
+  config files extend, Prettier, the Makefile targets (`vite.mk`), hooks, a bundle budget,
+  narrowed CI and the loader for a hosting profile's `.devtools/host/`. It is listed by the
+  framework profile that needs it (`sync` adds it above that profile), and does not choose a
+  host:
+
+  ```sh
+  printf "typescript\nvite\n" >> .template-profiles
+  make -C .devtools sync                      # then `include vite.mk` in .devtools/Makefile, after base.mk
+  ```
+
 - **`vite-react-tanstack`**, for a React app built with Vite, file-based TanStack Router,
-  TanStack Query and Tailwind. It builds on `typescript`, which must be listed above it: that
-  profile keeps the pnpm pin and release cooldown, CI, the strict tsconfig, ESLint and Vitest
-  bases and the shared make targets. This one adds the Vite, Vitest, ESLint and TypeScript configs
-  that the project's own config files extend, Prettier, the Makefile targets, hooks, a bundle
-  budget, i18next with a lint rule against inline strings, the shadcn MCP server registered for
-  Claude Code (`.mcp.json`) and Codex (`.codex/config.toml`), and the conventions in `AGENTS.md`.
-  It does not choose a host.
+  TanStack Query and Tailwind. It builds on `vite`, which `sync` lists above it. It adds the
+  React side of the Vite, Vitest, ESLint and TypeScript configs that the project's own config
+  files extend, i18next with a lint rule against inline strings, the shadcn MCP server
+  registered for Claude Code (`.mcp.json`) and Codex (`.codex/config.toml`), a generator, and the
+  conventions in `AGENTS.md`. It does not choose a host.
 
   Its generator, `.devtools/scripts/gen.mjs`, writes everything a new project needs around it
   and installs the packages; after that it writes routes, features, components and hooks:
 
   ```sh
-  printf "typescript\nvite-react-tanstack\n" >> .template-profiles
+  printf "typescript\nvite\nvite-react-tanstack\n" >> .template-profiles
   make -C .devtools sync                      # then `include vite.mk` in .devtools/Makefile, after base.mk
   make -C .devtools setup
   node .devtools/scripts/gen.mjs app          # config, router and i18n wiring, packages, first build
@@ -193,10 +205,10 @@ manages and what stays per project.
   with them, and `APP=apps/site` narrows one to a single app. A budget can be set per app
   (`BUNDLE_TOTAL_KIB@apps/site := 200`).
 
-- **`cloudflare`**, a hosting profile for a `vite-react-tanstack` app: one Worker serves the
-  client and answers `/api/*` with Hono, with its tests, types, a deploy target that builds
-  for the environment it deploys to, and a workflow that deploys `develop` to development and
-  each release to production (`DEPLOY_ENVS := production` in `.devtools/Makefile` drops
+- **`cloudflare`**, a hosting profile for a `vite` app, whatever its framework: one Worker
+  serves the client and answers `/api/*` with Hono, with its tests, types, a deploy target that
+  builds for the environment it deploys to, and a workflow that deploys `develop` to development
+  and each release to production (`DEPLOY_ENVS := production` in `.devtools/Makefile` drops
   development and `develop`). Apart from that workflow it manages only `.devtools/host/`,
   which the shared configs load when it exists, so adding it, or swapping it for another
   host later, leaves the project's own config files and `src/` alone:
@@ -288,7 +300,7 @@ manages and what stays per project.
   the site the usual React app, which reads the page the Worker embedded and fetches the rest:
 
   ```sh
-  printf 'typescript\nvite-react-tanstack\ncloudflare\nbackstage\n' >> .template-profiles
+  printf 'typescript\nvite\nvite-react-tanstack\ncloudflare\nbackstage\n' >> .template-profiles
   make -C .devtools sync          # then APPS := apps/site apps/admin above `include vite.mk`, and `include backstage.mk`
   export pnpm_config__auth='{"https://npm.pkg.github.com/":{"@":{"authToken":"<read:packages token>"}}}'
   make -C .devtools backstage-gen SITE=hono   # or spa: apps/, the registry and both wrangler.jsonc
