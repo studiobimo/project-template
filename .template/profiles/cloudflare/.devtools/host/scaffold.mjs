@@ -1,6 +1,8 @@
 import { join } from 'node:path'
 
-export const compatibilityDate = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+export const compatibilityDate = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)
+  .toISOString()
+  .slice(0, 10)
 
 export const observability = {
   enabled: true,
@@ -72,11 +74,11 @@ export const errorHandler: ErrorHandler = (error, c) => {
 `
 
 const workerLogTest = `import { Hono } from 'hono'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, type MockInstance, vi } from 'vitest'
 
-import { errorHandler, LOG, requestLogger } from './log'
+import { errorFields, errorHandler, log, LOG, requestLogger } from './log'
 
-const lines = (spy: ReturnType<typeof vi.spyOn>) =>
+const lines = (spy: MockInstance<typeof console.log>) =>
   spy.mock.calls.map(([line]) => JSON.parse(String(line)))
 
 const appWith = (path: string, handler: () => Response | never) => {
@@ -111,6 +113,18 @@ describe('requestLogger', () => {
       headers: { 'cf-ray': 'abc123-AMS', traceparent }
     })
     expect(lines(spy)[0]).toMatchObject({ cfRay: 'abc123-AMS', traceparent })
+  })
+})
+
+describe('log', () => {
+  it('logs a thrown value that is not an Error, with the fields given', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    log(LOG.level.error, new Request('http://localhost/'), 'failed', errorFields('nope'))
+    expect(lines(error)[0]).toMatchObject({
+      level: LOG.level.error,
+      message: 'failed',
+      error: { message: 'nope' }
+    })
   })
 })
 
@@ -179,6 +193,7 @@ describe('worker', () => {
 export default ({ slug, repo, deployEnvs }) => ({
   dependencies: ['hono'],
   devDependencies: ['@cloudflare/vite-plugin', 'wrangler'],
+  ignoreDependencies: ['@cloudflare/vite-plugin'],
   next: [
     'pnpm exec wrangler login                 # once, to deploy from this machine',
     `make -C .devtools deploy ENV=${deployEnvs[0]} # <name>-${deployEnvs[0]}, from wrangler.jsonc`

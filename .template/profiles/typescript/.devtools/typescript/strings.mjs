@@ -5,7 +5,8 @@ export const SCAFFOLD = {
   created: (path) => `  created ${path}`,
   patched: (path) => `  patched ${path}`,
   missing: (path, hint) => `${path} is missing: ${hint}`,
-  anchorMissing: (path, anchor) => `${path} no longer has ${JSON.stringify(anchor)}: patch it by hand`,
+  anchorMissing: (path, anchor) =>
+    `${path} no longer has ${JSON.stringify(anchor)}: patch it by hand`,
   running: (command, args) => `\n$ ${command} ${args.join(' ')}`,
   failed: (command, args) => `${command} ${args[0]} failed`,
   next: (lines) => `\nNext:\n${lines.map((line) => `  ${line}`).join('\n')}`

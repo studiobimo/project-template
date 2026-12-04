@@ -1,12 +1,20 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, matchesGlob, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
 import { appDirOf, deployEnvsOf, readFromRoot } from './app-dir.mjs'
-import { die, json, nodeMajorOf, printNext, run as runIn, writeNew } from '../typescript/scaffold.mjs'
+import {
+  die,
+  json,
+  nodeMajorOf,
+  printNext,
+  run as runIn,
+  writeNew
+} from '../typescript/scaffold.mjs'
+import { SCAFFOLD } from '../typescript/strings.mjs'
 import { kebab, words } from './slug.mjs'
 import { genMessages as say, genNext, toolDependencies } from './strings.mjs'
 
@@ -92,9 +100,10 @@ async function hostScaffold() {
     dependencies = [],
     devDependencies = [],
     next = [],
-    entries = []
+    entries = [],
+    ignoreDependencies = []
   } = (await import(pathToFileURL(path).href)).default(project())
-  return { files, repoFiles, dependencies, devDependencies, next, entries }
+  return { files, repoFiles, dependencies, devDependencies, next, entries, ignoreDependencies }
 }
 
 function install(dependencies, devDependencies, tools) {
@@ -133,10 +142,7 @@ const featureCatalogs = (name, k) => {
   const title = words(name).join(' ')
   const catalog = { title: title[0].toUpperCase() + title.slice(1) }
   return Object.fromEntries(
-    languages().map((language) => [
-      `src/locales/${language}/${k}.json`,
-      json(catalog)
-    ])
+    languages().map((language) => [`src/locales/${language}/${k}.json`, json(catalog)])
   )
 }
 
@@ -185,14 +191,31 @@ const knipApp = {
   ignore: ['src/components/ui/**'],
   ignoreDependencies: ['shadcn', 'zod']
 }
-const knipConfig = (dir, hostEntries) => {
+const union = (current = [], added = []) => [...new Set([...current, ...added])]
+
+function withHostKnip(config, dir, { entries, ignoreDependencies }) {
+  const app = dir === '.' ? config : ((config.workspaces ??= {})[dir] ??= {})
+  if (entries.length > 0) app.entry = union(app.entry, entries)
+  if (ignoreDependencies.length > 0) {
+    config.ignoreDependencies = union(config.ignoreDependencies, ignoreDependencies)
+  }
+  return config
+}
+
+const knipConfig = (dir, host) => {
   const shared = { $schema: 'https://unpkg.com/knip@6/schema.json' }
-  const app = { ...knipApp, entry: [...knipApp.entry, ...hostEntries] }
   const config =
     dir === '.'
-      ? { ...shared, ...app, ignore: ['.devtools/**', ...app.ignore] }
-      : { ...shared, ignore: ['.devtools/**'], workspaces: { [dir]: app } }
-  return json(config)
+      ? { ...shared, ...knipApp, ignore: ['.devtools/**', ...knipApp.ignore] }
+      : { ...shared, ignore: ['.devtools/**'], workspaces: { [dir]: { ...knipApp } } }
+  return json(withHostKnip(config, dir, host))
+}
+
+function addHostToKnip(host) {
+  const config = read('knip.json')
+  if (!config) return
+  writeFileSync(join(root, 'knip.json'), json(withHostKnip(JSON.parse(config), appDir, host)))
+  console.log(SCAFFOLD.patched('knip.json'))
 }
 const eslintConfig = (path, rules) => `import { defineConfig } from 'eslint/config'
 
@@ -512,7 +535,7 @@ const siteFiles = ({ slug, name, description }) => ({
   )}\n`
 })
 
-function repoFiles(slug, hostEntries) {
+function repoFiles(slug, host) {
   const manifests = workspace
     ? {
         [join(appDir, 'package.json')]: manifest(`${slug}-${kebab(basename(appDir))}`, appScripts),
@@ -528,7 +551,7 @@ ${join(appDir, 'src/routeTree.gen.ts')}
 ${join(appDir, 'src/components/ui/')}
 pnpm-lock.yaml
 `,
-    'knip.json': knipConfig(appDir, hostEntries),
+    'knip.json': knipConfig(appDir, host),
     '.claude/launch.json': claudeLaunch
   }
 }
@@ -693,6 +716,7 @@ describe('use${P}', () => {
       die(say.noHost)
     }
     const written = emit(host.files, host.repoFiles)
+    addHostToKnip(host)
     if (!installing) {
       printNext(genNext.hostNoInstall, ...host.next)
       return
@@ -713,7 +737,8 @@ describe('use${P}', () => {
       dependencies: [],
       devDependencies: [],
       next: [],
-      entries: []
+      entries: [],
+      ignoreDependencies: []
     }
 
     const written = emit(
@@ -723,7 +748,7 @@ describe('use${P}', () => {
         ...siteFiles({ slug, name, description }),
         ...appSource
       },
-      { ...host.repoFiles, ...repoFiles(slug, host.entries) }
+      { ...host.repoFiles, ...repoFiles(slug, host) }
     )
 
     if (!installing) {
