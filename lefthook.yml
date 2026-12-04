@@ -34,9 +34,16 @@ remotes:
 # <<< template:base
 
 # >>> template:init
-# The profiles' workflows, which the shared jobs miss: they look under .github/ only.
+# The profiles' workflows, which the shared jobs miss: they look under .github/ only. And
+# the managed web sources, which a project's `make ci` holds to the vite profile's Prettier
+# config, where it formats them at all.
 pre-commit:
   jobs:
+    - name: profile-prettier
+      glob: '*.{js,mjs,cjs,jsx,ts,tsx,css,html}'
+      run: >-
+        mise exec -- prettier --config .template/profiles/vite/.prettierrc.json
+        --check --log-level=warn {staged_files}
     - name: profile-actionlint
       glob: '.template/profiles/*/.github/workflows/*.{yml,yaml}'
       run: mise exec -- actionlint {staged_files}

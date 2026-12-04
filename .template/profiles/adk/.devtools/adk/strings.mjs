@@ -41,11 +41,7 @@ export const ADK = {
     },
     worker: {
       exports: './dist/app.js',
-      dependencies: [
-        '@scope/platform@workspace:*',
-        '@google/adk',
-        '@anthropic-ai/vertex-sdk'
-      ],
+      dependencies: ['@scope/platform@workspace:*', '@google/adk', '@anthropic-ai/vertex-sdk'],
       scripts: {
         graphs: 'node dist/graphs-main.js',
         'graphs:check': 'node dist/graphs-main.js --check',

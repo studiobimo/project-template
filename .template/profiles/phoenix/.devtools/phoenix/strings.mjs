@@ -54,7 +54,10 @@ export const PHOENIX = {
         from: '  onVerdict?: (event: PrEvent, verdict: TriageVerdict) => void\n',
         to: '  onVerdict?: (event: PrEvent, verdict: TriageVerdict) => Promise<void> | void\n'
       },
-      { from: '        onVerdict?.(event, verdict)\n', to: '        await onVerdict?.(event, verdict)\n' },
+      {
+        from: '        onVerdict?.(event, verdict)\n',
+        to: '        await onVerdict?.(event, verdict)\n'
+      },
       {
         from: "export { ScriptedLlm } from './scripted-llm.ts'\n",
         after:

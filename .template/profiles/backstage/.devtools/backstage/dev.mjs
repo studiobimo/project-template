@@ -33,7 +33,13 @@ function start(name, dir) {
 
 async function waitFor(url) {
   for (let attempt = 0; attempt < dev.attempts; attempt += 1) {
-    if (await fetch(url).then(({ ok }) => ok, () => false)) return
+    if (
+      await fetch(url).then(
+        ({ ok }) => ok,
+        () => false
+      )
+    )
+      return
     await sleep(dev.intervalMs)
   }
   console.error(`${GLYPH.fail} ${SAY.notReady(url)}`)
