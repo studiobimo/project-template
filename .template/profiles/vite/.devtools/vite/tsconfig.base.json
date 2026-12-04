@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "//": "Managed by studiobimo/project-template (profile vite-react-tanstack). The typescript profile's strict flags, plus what a bundler needs. Paths, lib, types and include are per project: a path here would resolve from this directory.",
+  "//": "Managed by studiobimo/project-template (profile vite). The typescript profile's strict flags, plus what a bundler needs. Paths, lib, types and include are per project: a path here would resolve from this directory.",
   "extends": "../typescript/tsconfig.base.json",
   "compilerOptions": {
     "module": "esnext",

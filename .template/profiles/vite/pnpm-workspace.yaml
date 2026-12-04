@@ -1,5 +1,6 @@
 # >>> template:vite
-# eslint-plugin-jsx-a11y works with ESLint 10 but has not said so since its last release.
+# eslint-plugin-jsx-a11y works with ESLint 10 but has not said so since its last release. It
+# is the React profile's, and does nothing where it is not installed.
 # The release cooldown is in the typescript profile's block. The project's allowBuilds entries
 # go after this block's end marker, and a hosting profile's after them: this block ends in the
 # key they belong to. Each names a dependency whose install script may run (true) or not

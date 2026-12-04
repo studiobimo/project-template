@@ -3,10 +3,15 @@
 # project's .template-profiles. Same syntax as .template/manifest, but every path is read
 # from .template/profiles/vite-react-tanstack/ rather than from the template's root.
 #
+# It is the React half of a Vite app. The vite profile, which it requires, owns the rest: the
+# framework-free Vite, Vitest, ESLint and tsconfig bases, the make targets, Prettier, the hooks,
+# the bundle budget and narrowed CI. This profile's Vite config, Vitest and ESLint presets and
+# tsconfig.package.json extend those with the TanStack router plugin, React, Tailwind and the
+# React lint rules, at the paths a project already imports. framework.mk tells vite.mk that the
+# router plugin regenerates src/routeTree.gen.ts.
+#
 # Where the app is hosted is not part of it. A hosting profile (Cloudflare, GCP) is listed
-# after this one and writes .devtools/host/: the shared configs here load its Vite plugin,
-# Vitest projects, ESLint rules and make targets from there when it exists, so swapping
-# hosts touches neither this profile nor the project's own config files nor src/.
+# after this one and writes .devtools/host/, which the vite profile's configs load.
 #
 # Per project, and not listed: package.json and pnpm-lock.yaml, vite.config.ts,
 # vitest.config.ts, eslint.config.js, the tsconfig*.json at the root, index.html,
@@ -14,26 +19,14 @@
 # half in .devtools/vite/, and `node .devtools/scripts/gen.mjs app` writes a first version
 # of all of them.
 #
-# In a pnpm workspace those files sit in the app's directory: set APP_DIR in .devtools/Makefile
-# above `include vite.mk` (or APPS, for more than one app), and list it under a packages: key above the block in
-# pnpm-workspace.yaml. .prettierignore stays at the root, beside a package.json for the shared
-# tools and an eslint.config.js for what no package covers. Every other package extends the
-# `react` of .devtools/vite/eslint.js, the `base` of .devtools/vite/vitest.ts and
-# .devtools/vite/tsconfig.package.json from configs of its own; make finds it by its src/.
+# In a pnpm workspace those files sit in the app's directory: see the vite profile. Every other
+# package extends the `react` of .devtools/vite/eslint.js, the `base` of
+# .devtools/vite/vitest.ts and .devtools/vite/tsconfig.package.json from configs of its own.
 #
-# Built on the typescript profile, which owns what any TypeScript workspace shares: the pnpm
-# pin and release cooldown, ci.yml, the strict tsconfig flags, the ESLint and Vitest bases this
-# profile extends, and the make targets install, eslint, knip, audit, ci, check and lock. The
-# hooks are in .devtools/lefthook-vite.yml, which the extends glob in lefthook.yml loads. The
-# lefthook.yml, mise.toml and .github/dependabot.yml blocks only point elsewhere: they stay so
-# a project that had the old content in them is updated in place, not left with it twice.
-#
-# Adding the profile to a project: list `typescript` above it in .template-profiles (sync says
-# so when it is missing), `include vite.mk` from .devtools/Makefile, after base.mk (it includes
-# typescript.mk itself), and
-# remove the Makefile's own `clean` recipe. If the project already has the
-# files the blocks below go in, wrap the lines that do the same job in the markers first;
-# without them sync appends a second copy of each block.
+# Adding the profile to a project: list `vite` above it in .template-profiles (sync says so
+# when it is missing, and adds `typescript` above that). If the project already has the files
+# the blocks below go in, wrap the lines that do the same job in the markers first; without
+# them sync appends a second copy of each block.
 
 requires vite
 
@@ -43,9 +36,10 @@ file  .devtools/vite/vitest.default.ts
 file  .devtools/vite/eslint.js
 file  .devtools/vite/tsconfig.package.json
 file  .devtools/scripts/gen.mjs
+file  .devtools/scripts/gen-strings.mjs
 file  .mcp.json
 file  .devtools/scripts/shadcn-mcp.mjs
 
-block .gitignore              vite
-block AGENTS.md               vite
+block .gitignore              vite-react-tanstack
+block AGENTS.md               vite-react-tanstack
 block .codex/config.toml      shadcn
