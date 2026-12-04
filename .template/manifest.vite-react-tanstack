@@ -35,31 +35,17 @@
 # files the blocks below go in, wrap the lines that do the same job in the markers first;
 # without them sync appends a second copy of each block.
 
-requires typescript
+requires vite
 
-file  .devtools/vite.mk
 file  .devtools/vite/vite.ts
 file  .devtools/vite/vitest.ts
 file  .devtools/vite/vitest.default.ts
 file  .devtools/vite/eslint.js
-file  .devtools/vite/tsconfig.base.json
 file  .devtools/vite/tsconfig.package.json
-file  .devtools/scripts/strings.mjs
-file  .devtools/scripts/packages.mjs
-file  .devtools/scripts/affected.sh
 file  .devtools/scripts/gen.mjs
-file  .devtools/scripts/bundle-budget.mjs
-file  .prettierrc.json
 file  .mcp.json
-file  .devtools/scripts/app-dir.mjs
 file  .devtools/scripts/shadcn-mcp.mjs
 
-block mise.toml               vite
-block pnpm-workspace.yaml     vite
-file  .devtools/lefthook-vite.yml
-block lefthook.yml            vite
 block .gitignore              vite
-block .editorconfig           vite
-block .github/dependabot.yml  vite
 block AGENTS.md               vite
 block .codex/config.toml      shadcn

@@ -1,0 +1,24 @@
+# The vite profile: what any web app built with Vite and TypeScript keeps in step, whatever its
+# framework. Opt in with `vite` in the project's .template-profiles, or list a framework
+# profile (`vite-react-tanstack`), which requires it. Same syntax as .template/manifest, but
+# every path is read from .template/profiles/vite/ rather than from the template's root.
+#
+# Built on the typescript profile, which owns what any TypeScript workspace shares. The hooks
+# are in .devtools/lefthook-vite.yml, which the extends glob in lefthook.yml loads.
+
+requires typescript
+
+file  .devtools/vite.mk
+file  .devtools/vite/tsconfig.base.json
+file  .devtools/scripts/strings.mjs
+file  .devtools/scripts/packages.mjs
+file  .devtools/scripts/affected.sh
+file  .devtools/scripts/bundle-budget.mjs
+file  .prettierrc.json
+file  .devtools/scripts/app-dir.mjs
+block mise.toml               vite
+block pnpm-workspace.yaml     vite
+file  .devtools/lefthook-vite.yml
+block lefthook.yml            vite
+block .editorconfig           vite
+block .github/dependabot.yml  vite

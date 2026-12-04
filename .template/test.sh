@@ -522,7 +522,7 @@ expect 0 "Phoenix is pinned by version and digest" \
 echo "backstage"
 workers="${work}/profile-backstage"
 backstage_listed_after_what_it_requires() {
-    [[ "$(<"${workers}/.template-profiles")" == $'typescript\nvite-react-tanstack\ncloudflare\nbackstage' ]]
+    [[ "$(<"${workers}/.template-profiles")" == $'typescript\nvite\nvite-react-tanstack\ncloudflare\nbackstage' ]]
 }
 refused_flavour_is_named() {
     local refusal
@@ -530,7 +530,7 @@ refused_flavour_is_named() {
     [[ "${refusal}" == *'choose hono or spa'* ]]
 }
 backstage_files="${src}/.template/profiles/backstage/.devtools/backstage"
-expect 0 "the backstage profile is listed after typescript, vite-react-tanstack and cloudflare" \
+expect 0 "the backstage profile is listed after typescript, vite, vite-react-tanstack and cloudflare" \
     backstage_listed_after_what_it_requires
 expect 1 "its generator needs APPS and the hosting profile first" \
     in_repo "${workers}" mise exec -- node .devtools/backstage/gen.mjs
@@ -575,7 +575,7 @@ generated() {
     local variant="${work}/generated-${hosting//$'\n'/-}"
     if [[ ! -d "${variant}" ]]; then
         copy "${variant}"
-        printf 'typescript\nvite-react-tanstack\n%s\n' "${hosting}" >"${variant}/.template-profiles"
+        printf 'typescript\nvite\nvite-react-tanstack\n%s\n' "${hosting}" >"${variant}/.template-profiles"
         in_repo "${variant}" .devtools/scripts/template-sync.sh --from "${src}" --ref v9.9.9 >/dev/null
     fi
     cp -R "${variant}" "$1"
