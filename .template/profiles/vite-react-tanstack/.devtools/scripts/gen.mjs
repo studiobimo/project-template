@@ -192,6 +192,11 @@ const knipApp = {
   ignoreDependencies: ['shadcn', 'zod']
 }
 const union = (current = [], added = []) => [...new Set([...current, ...added])]
+const testSetup = 'src/test/setup.ts'
+const knipWorkspaces = (dir) => ({
+  '.': { ignoreDependencies: ['tailwindcss'] },
+  [dir]: { ...knipApp, entry: union(knipApp.entry, [testSetup]) }
+})
 
 function withHostKnip(config, dir, { entries, ignoreDependencies }) {
   const app = dir === '.' ? config : ((config.workspaces ??= {})[dir] ??= {})
@@ -207,7 +212,7 @@ const knipConfig = (dir, host) => {
   const config =
     dir === '.'
       ? { ...shared, ...knipApp, ignore: ['.devtools/**', ...knipApp.ignore] }
-      : { ...shared, ignore: ['.devtools/**'], workspaces: { [dir]: { ...knipApp } } }
+      : { ...shared, ignore: ['.devtools/**'], workspaces: knipWorkspaces(dir) }
   return json(withHostKnip(config, dir, host))
 }
 
@@ -460,7 +465,7 @@ describe('locales', () => {
   })
 })
 `,
-  'src/test/setup.ts': `import '@testing-library/jest-dom/vitest'
+  [testSetup]: `import '@testing-library/jest-dom/vitest'
 import '@/i18n/config'
 
 window.scrollTo = () => {}
