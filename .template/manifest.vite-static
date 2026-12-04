@@ -1,0 +1,22 @@
+# The vite-static profile: a framework-free site of HTML, CSS and TypeScript built by Vite. Opt
+# in with `vite-static` in the project's .template-profiles, after `vite`, which it requires.
+# Same syntax as .template/manifest, but every path is read from .template/profiles/vite-static/
+# rather than from the template's root.
+#
+# It is the thinnest framework profile: no React, no router, no generator. The vite profile
+# owns everything else (the Vite, Vitest, ESLint and tsconfig bases, vite.mk, Prettier, the
+# hooks, the bundle budget, narrowed CI), so this one only keeps the AGENTS.md section that says
+# how a project uses them. It has no make file and no deploy workflow of its own: a hosting
+# profile provides deploy. `cloudflare` serves the site as static assets with no Worker.
+#
+# Per project, and not listed: package.json and pnpm-lock.yaml, index.html, vite.config.ts,
+# vitest.config.ts, eslint.config.js, tsconfig*.json, knip.json, .prettierignore, wrangler.jsonc
+# with a hosting profile, and everything under src/ and public/. The AGENTS.md section shows the
+# shape of each.
+#
+# Adding the profile to a project: list it in .template-profiles (sync adds `vite`, and
+# `typescript` above that), and `include vite.mk` from .devtools/Makefile after base.mk.
+
+requires vite
+
+block AGENTS.md  vite-static

@@ -14,6 +14,14 @@ directory (`APP_DIR`, or every entry of `APPS`), so run `wrangler` there.
   the bindings in `wrangler.jsonc` simulated locally. Every app keeps that local D1, KV and R2
   in `.dev-state/` at the repository's root, so in a workspace each app sees what another
   wrote. Give other local `wrangler` commands `--persist-to <root>/.dev-state` to reach it.
+- **No Worker is fine.** An app with no `worker/` directory is static assets only, as a
+  `vite-static` site is. Its `wrangler.jsonc` has no `main` and no `run_worker_first`, just
+  `name`, `compatibility_date`, `assets` (`not_found_handling`: `404-page`, or
+  `single-page-application` for a client router) and the environments. The plugin builds the
+  site into `dist/` instead of `dist/client`, so the bundle budget reads `dist`, and `types`,
+  the `worker` tsc project and the Worker tests do nothing. `deploy` and `deploy.yml` are the
+  same, and `wrangler deploy --dry-run` in the app's directory, after a build, lists what would
+  upload.
 - **Environments.** The top level of `wrangler.jsonc` is local development. Deploys go to
   `env.development` or `env.production`, as `<name>-development` and `<name>-production`.
   Neither inherits bindings or vars from the top level, so restate them in each. A project

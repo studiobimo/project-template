@@ -811,6 +811,37 @@ expect 0 "with APPS it starts in the first app" shadcn_mcp_ran_in "${flat}" "${f
 expect 1 "a project without the profile gets no .mcp.json" test -e "${work}/profile-cloudflare/.mcp.json"
 expect 1 "and no MCP server in its Codex config" grep -q 'mcp_servers' "${work}/profile-cloudflare/.codex/config.toml"
 
+echo "vite-static with cloudflare, assets only"
+static="${work}/static-site"
+copy "${static}"
+printf 'vite-static\ncloudflare\n' >"${static}/.template-profiles"
+in_repo "${static}" .devtools/scripts/template-sync.sh --from "${src}" --ref v9.9.9 >/dev/null
+printf 'include base.mk\ninclude vite.mk\n' >"${static}/.devtools/static.mk"
+static_make() { make -n --no-print-directory -C "${static}/.devtools" -f static.mk "$@"; }
+static_has() { static_make "${@:2}" | grep -qF -- "$1"; }
+host_projects() {
+    in_repo "${static}" mise exec -- node --input-type=module -e \
+        "import projects from './.devtools/host/vitest.ts'; console.log(projects.length)"
+}
+expect 0 "the profiles are listed in dependency order" \
+    test "$(cat "${static}/.template-profiles")" = "$(printf 'typescript\nvite\nvite-static\ncloudflare')"
+expect 1 "a site without the React profile has none of its Vite config" test -e "${static}/.devtools/vite/vite.ts"
+expect 0 "without a worker/ it types no Worker" static_make types-app
+expect 1 "and runs no wrangler types" static_has 'wrangler types' types-app
+expect 1 "and checks no worker tsc project" static_has 'tsc . worker' typecheck-app
+expect 0 "and budgets what the plugin builds into dist/" static_has '--dir dist --chunk-kib' budget-app
+expect 0 "and has no Worker tests" test "$(host_projects | tail -1)" = 0
+expect 1 "and its build checks no generated file" static_has routeTree.gen.ts build-app
+mkdir "${static}/worker"
+expect 0 "with a worker/ it types the Worker" static_has 'wrangler types worker/worker-configuration.d.ts' types-app
+expect 0 "checks its tsc project" static_has 'tsc . worker' typecheck-app
+expect 0 "budgets the client build beside it" static_has '--dir dist/client --chunk-kib' budget-app
+expect 0 "and tests it" test "$(host_projects | tail -1)" = 1
+printf 'include base.mk\ninclude vite.mk\n' >"${shop}/.devtools/routes.mk"
+routes_checked() { make -n --no-print-directory -C "${shop}/.devtools" -f routes.mk build-app | grep -qF 'src/routeTree.gen.ts 2>'; }
+expect 0 "the React profile's build checks the route tree it regenerates" routes_checked
+rm "${shop}/.devtools/routes.mk"
+
 run="${work}/run-shop"
 generated "${run}" $'gcp-infra\ngcp'
 printf 'APP_DIR := apps/web\n' >>"${run}/.devtools/Makefile"
