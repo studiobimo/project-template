@@ -43,6 +43,16 @@ at the first that fails; `dev` and `preview` take the first. `APP=apps/site` nar
 to one app. Give an app its own budget with `BUNDLE_DIR@apps/site`, `BUNDLE_CHUNK_KIB@apps/site`
 or `BUNDLE_TOTAL_KIB@apps/site`.
 
+`BUNDLE_TOTAL_KIB` counts every `.js` and `.css` file, so splitting a chunk does not lower it. An
+app that wants `lazy()` to make room sets `BUNDLE_STARTUP_KIB` (or `BUNDLE_STARTUP_KIB@<app>`),
+which replaces the total with what startup loads: the HTML's entry and everything it imports
+statically. The whole bundle is still reported, with a warning that never fails the build when it
+passes `BUNDLE_TOTAL_KIB`. List in `BUNDLE_STARTUP_MODULES` any module the entry always loads with `import()`,
+by its key in the build manifest, such as `src/start-app.tsx`. A startup budget needs
+`build: { manifest: true }` in the app's `vite.config.ts`. The chunk limit still covers every
+file. A host that uploads the build folder serves the manifest too: on Cloudflare, list `.vite` in
+the app's `public/.assetsignore`.
+
 Every other package extends the same presets as the app, so it gets every shared check without
 opting in to each. ESLint uses the nearest config to each file, and `make -C .devtools` finds a
 package by its `src/`, not from a list:

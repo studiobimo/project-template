@@ -571,6 +571,27 @@ expect 1 "fails before anything is built" budget --dir nothing-here
 mkdir -p "${vite}/dist/assets" && echo 'console.log(1)' >"${vite}/dist/assets/app.js"
 expect 0 "passes a bundle within its budget" budget
 expect 1 "fails a chunk over its budget" budget --chunk-kib 0
+expect 1 "needs a manifest to budget startup" budget --startup-kib 1
+mkdir -p "${vite}/dist/.vite"
+printf '%s' '{"index.html":{"file":"assets/app.js","isEntry":true,"imports":["_shared.js"],"dynamicImports":["src/start.ts","src/later.ts"]},"_shared.js":{"file":"assets/shared.js"},"src/start.ts":{"file":"assets/start.js","css":["assets/start.css"]},"src/later.ts":{"file":"assets/later.js"}}' \
+    >"${vite}/dist/.vite/manifest.json"
+for file in shared.js start.js start.css; do head -c 1024 /dev/urandom >"${vite}/dist/assets/${file}"; done
+head -c 8192 /dev/urandom >"${vite}/dist/assets/later.js"
+startup_loads() { budget "${@:2}" | grep -q "startup loads $1"; }
+expect 1 "counts what loads later against the total" budget --total-kib 5
+expect 0 "but not against startup, which replaces the total" budget --total-kib 0 --startup-kib 5
+expect 1 "fails startup over its budget" budget --startup-kib 0
+warns_of_whole_bundle() { budget "$@" 2>&1 | grep -q 'whole bundle is 11\..*: a warning'; }
+reports_whole_bundle() { budget "$@" | grep -q 'whole bundle is 11\..* of 100 KiB'; }
+expect 0 "warns when the whole bundle passes the total" warns_of_whole_bundle --total-kib 5 --startup-kib 5
+expect 0 "and only reports it within the total" reports_whole_bundle --total-kib 100 --startup-kib 5
+expect 0 "counting the entry and its static imports" startup_loads '1\.' --startup-kib 5
+expect 0 "and a startup module, with its styles" \
+    startup_loads '3\.' --startup-kib 5 --startup-module src/start.ts
+expect 1 "fails when a startup module takes it over" budget --startup-kib 5 --startup-module src/later.ts
+expect 1 "refuses a startup module the manifest lacks" budget --startup-kib 5 --startup-module src/gone.ts
+expect 1 "still holds a chunk loaded later to the chunk budget" budget --startup-kib 5 --chunk-kib 4
+rm -rf "${vite}"/dist/.vite "${vite}"/dist/assets/{shared,start,later}.js "${vite}/dist/assets/start.css"
 
 echo "vite-react-tanstack in an app directory"
 generated() {
@@ -652,6 +673,12 @@ expect 0 "dev takes the first app" many_has 'cd .*/apps/web' dev
 expect 0 "dev takes the app APP names" many_has 'cd .*/apps/site' dev APP=apps/site
 expect 0 "one app's budget can differ" many_has '--total-kib 200' budget-app APP_DIR=apps/site
 expect 0 "while the others keep the default" many_has '--total-kib 550' budget-app APP_DIR=apps/web
+expect 0 "one app can budget its startup" \
+    many_has '--startup-kib 300' budget-app APP_DIR=apps/web BUNDLE_STARTUP_KIB@apps/web=300
+expect 1 "and the others do not" \
+    many_has '--startup-kib' budget-app APP_DIR=apps/site BUNDLE_STARTUP_KIB@apps/web=300
+expect 0 "naming the modules it starts with" \
+    many_has '--startup-module src/a.ts --startup-module src/b.ts' budget-app BUNDLE_STARTUP_MODULES='src/a.ts src/b.ts'
 expect 0 "tests every package, not a list of them" many_has 'packages.mjs test' test
 expect 0 "type-checks the packages that are not apps" \
     many_has 'packages.mjs typecheck apps/web apps/site' typecheck

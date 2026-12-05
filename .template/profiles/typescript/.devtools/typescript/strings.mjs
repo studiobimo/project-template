@@ -1,4 +1,4 @@
-export const GLYPH = { ok: '✔', fail: '✖' }
+export const GLYPH = { ok: '✔', warn: '⚠', fail: '✖' }
 
 export const SCAFFOLD = {
   refusing: (paths) => `refusing to overwrite: ${paths.join(', ')}`,
