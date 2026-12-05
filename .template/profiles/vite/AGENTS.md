@@ -3,8 +3,8 @@
 ## Web app: Vite
 
 The `vite` profile keeps this section, the shared configs in `.devtools/vite/` and the scripts
-beside them in step with the template. A framework profile (`vite-react-tanstack`)
-is listed after it and adds only what is its own. The project's own `vite.config.ts`,
+beside them in step with the template. A framework profile (`vite-react-tanstack`,
+`vite-static`) is listed after it and adds only what is its own. The project's own `vite.config.ts`,
 `vitest.config.ts`, `eslint.config.js` and `tsconfig*.json` import or extend those configs and
 add only what is particular to it. It builds on the `typescript` profile, which keeps what any
 workspace shares: pnpm and its pin, the strict tsconfig flags, the ESLint and Vitest bases these

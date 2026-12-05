@@ -1,6 +1,6 @@
 # The vite profile: what any web app built with Vite and TypeScript keeps in step, whatever its
 # framework. Opt in with `vite` in the project's .template-profiles, or list a framework
-# profile (`vite-react-tanstack`), which requires it. Same syntax as
+# profile (`vite-react-tanstack`, `vite-static`), which requires it. Same syntax as
 # .template/manifest, but every path is read from .template/profiles/vite/ rather than from the
 # template's root.
 #

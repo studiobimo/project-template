@@ -205,11 +205,24 @@ manages and what stays per project.
   with them, and `APP=apps/site` narrows one to a single app. A budget can be set per app
   (`BUNDLE_TOTAL_KIB@apps/site := 200`).
 
+- **`vite-static`**, a framework-free site of HTML, CSS and TypeScript built by Vite. It builds on
+  `vite`, which `sync` lists above it, and keeps only its section of `AGENTS.md`: what the
+  project's `vite.config.ts`, `vitest.config.ts`, `eslint.config.js` and tsconfigs extend, and
+  what `package.json` needs. It has no make file, generator or deploy workflow, so pair it with
+  a hosting profile: `cloudflare` serves it as static assets with no Worker.
+
+  ```sh
+  printf "vite-static\ncloudflare\n" >> .template-profiles
+  make -C .devtools sync                      # then `include vite.mk` in .devtools/Makefile, after base.mk
+  ```
+
 - **`cloudflare`**, a hosting profile for a `vite` app, whatever its framework: one Worker
   serves the client and answers `/api/*` with Hono, with its tests, types, a deploy target that
   builds for the environment it deploys to, and a workflow that deploys `develop` to development
   and each release to production (`DEPLOY_ENVS := production` in `.devtools/Makefile` drops
-  development and `develop`). Apart from that workflow it manages only `.devtools/host/`,
+  development and `develop`). The Worker is optional: an app with no `worker/` directory is
+  static assets only, with a `wrangler.jsonc` that has no `main`, and the Worker's types, tsc
+  project and tests are skipped. Apart from that workflow it manages only `.devtools/host/`,
   which the shared configs load when it exists, so adding it, or swapping it for another
   host later, leaves the project's own config files and `src/` alone:
 

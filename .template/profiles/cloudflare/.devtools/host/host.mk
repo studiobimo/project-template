@@ -3,10 +3,15 @@
 
 WRANGLER = $(APP_PNPM) exec wrangler
 
-# The plugin builds the client into dist/client and the Worker beside it. Only the client
-# is downloaded by browsers, so only it has a budget.
-BUNDLE_DIR := dist/client
-TSC_PROJECTS += worker
+# An app has a Worker when it has a worker/ directory. Without one it is static assets only:
+# wrangler.jsonc has no `main`, and there is nothing to type or to test but the site.
+WORKER_DIR = $(wildcard $(ROOT)/$(APP_DIR)/worker)
+
+# With a Worker, the plugin builds the client into dist/client and the Worker beside it. Only
+# the client is downloaded by browsers, so only it has a budget. Without one it builds the
+# site into dist/ itself.
+BUNDLE_DIR = $(if $(WORKER_DIR),dist/client,dist)
+TSC_PROJECTS += $(if $(WORKER_DIR),worker)
 
 .PHONY: types types-app deploy deploy-app deploy-tools
 
@@ -20,7 +25,7 @@ types: ## Generate each Worker's Env type, worker/worker-configuration.d.ts, fro
 	$(call each-app,types-app)
 
 types-app:
-	$(WRANGLER) types worker/worker-configuration.d.ts --env-file .dev.vars.example
+	$(if $(WORKER_DIR),$(WRANGLER) types worker/worker-configuration.d.ts --env-file .dev.vars.example,@:)
 
 typecheck-app: types-app
 

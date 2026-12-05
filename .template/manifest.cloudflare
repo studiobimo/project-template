@@ -1,5 +1,5 @@
 # The cloudflare profile: hosting on Cloudflare Workers for an app on the vite profile, with
-# whichever framework profile it lists (vite-react-tanstack). One Worker serves
+# whichever framework profile it lists (vite-react-tanstack, vite-static). One Worker serves
 # the built client as static assets and answers /api/* with a Hono app. Opt in with `cloudflare`
 # in the project's .template-profiles, after the framework profile. Same syntax as
 # .template/manifest, but every path is read from .template/profiles/cloudflare/ rather than
@@ -10,10 +10,15 @@
 # Nothing in the project's own config files names the host, so a project lists one hosting
 # profile at a time, and moving to another is a swap of names in .template-profiles and a sync.
 #
+# The Worker is optional. An app with no worker/ directory is static assets only: its
+# wrangler.jsonc has no `main`, the plugin builds the site into dist/, and the Worker's types,
+# tsc project and tests are skipped. deploy and deploy.yml are the same.
+#
 # Per project, and not listed: wrangler.jsonc, .dev.vars.example and everything under worker/,
 # all in APP_DIR, and the job in release.yml that deploys a release (deploy.yml shows it).
 # `node .devtools/scripts/gen.mjs host` writes a first version of the files and installs the
-# packages; `gen.mjs app` does the same when the profile is there first.
+# packages; `gen.mjs app` does the same when the profile is there first. Only the
+# vite-react-tanstack profile has a generator: write an assets-only wrangler.jsonc by hand.
 
 requires vite
 
