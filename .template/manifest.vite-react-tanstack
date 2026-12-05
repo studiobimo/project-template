@@ -30,6 +30,7 @@
 
 requires vite
 
+file  .devtools/vite/framework.mk
 file  .devtools/vite/vite.ts
 file  .devtools/vite/vitest.ts
 file  .devtools/vite/vitest.default.ts

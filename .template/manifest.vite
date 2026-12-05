@@ -46,6 +46,7 @@ file  .devtools/vite/hosting.ts
 file  .devtools/vite/vitest.base.ts
 file  .devtools/vite/eslint.base.js
 file  .devtools/vite/tsconfig.base.json
+file  .devtools/vite/tsconfig.web.json
 file  .devtools/scripts/strings.mjs
 file  .devtools/scripts/packages.mjs
 file  .devtools/scripts/affected.sh

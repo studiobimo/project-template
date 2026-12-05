@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs'
-
 import pluginQuery from '@tanstack/eslint-plugin-query'
 import pluginRouter from '@tanstack/eslint-plugin-router'
 import { defineConfig, globalIgnores } from 'eslint/config'
@@ -9,18 +7,9 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import globals from 'globals'
 
-import { base as typescript } from '../typescript/eslint.js'
+import { base, host } from './eslint.base.js'
 
-const hostConfig = new URL('../host/eslint.js', import.meta.url)
-const host = existsSync(hostConfig) ? (await import(hostConfig.href)).default : []
-
-export const base = defineConfig([
-  typescript,
-  {
-    files: ['*.config.ts', '.devtools/**/*.ts'],
-    languageOptions: { globals: globals.node }
-  }
-])
+export { base }
 
 export const react = defineConfig([
   base,
