@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.1](https://github.com/studiobimo/project-template/compare/v0.19.0...v0.19.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **devtools:** format the remaining managed web files and keep them formatted ([#171](https://github.com/studiobimo/project-template/issues/171)) ([65c6c89](https://github.com/studiobimo/project-template/commit/65c6c89f24e0e97e8fdfd45714eb3f48e09f3712))
+
 ## [0.19.0](https://github.com/studiobimo/project-template/compare/v0.18.1...v0.19.0) (2026-12-05)
 
 
