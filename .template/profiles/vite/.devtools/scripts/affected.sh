@@ -1,5 +1,5 @@
 #!/bin/sh
-# Managed by studiobimo/project-template (profile vite-react-tanstack); change it there.
+# Managed by studiobimo/project-template (profile vite); change it there.
 #
 # Prints the git ref the tests should narrow to, or nothing, which means "run everything".
 #

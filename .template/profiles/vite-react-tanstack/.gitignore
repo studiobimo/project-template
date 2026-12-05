@@ -1,5 +1,4 @@
-# >>> template:vite
-# Vite and the TanStack Router plugin; the rest is the typescript profile's block
-dist-ssr/
+# >>> template:vite-react-tanstack
+# The TanStack Router plugin's cache
 .tanstack/
-# <<< template:vite
+# <<< template:vite-react-tanstack

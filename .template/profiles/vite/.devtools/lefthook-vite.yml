@@ -1,4 +1,4 @@
-# Managed by studiobimo/project-template (profile vite-react-tanstack); change it there.
+# Managed by studiobimo/project-template (profile vite); change it there.
 # Loaded by the `extends` glob in lefthook.yml, beside the typescript profile's jobs.
 pre-commit:
   jobs:

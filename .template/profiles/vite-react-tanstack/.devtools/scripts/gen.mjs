@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util'
 import { appDirOf, deployEnvsOf, readFromRoot } from './app-dir.mjs'
 import { die, json, nodeMajorOf, printNext, run as runIn, writeNew } from '../typescript/scaffold.mjs'
 import { kebab, words } from './slug.mjs'
-import { genMessages as say, genNext, toolDependencies } from './strings.mjs'
+import { genMessages as say, genNext, toolDependencies } from './gen-strings.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 

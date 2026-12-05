@@ -1,11 +1,13 @@
-# Managed by studiobimo/project-template (profile vite-react-tanstack); change it there.
+# Managed by studiobimo/project-template (profile vite); change it there.
 # Include it from Makefile, after base.mk, and add the project's own targets (and their
 # .PHONY) there. This profile builds on the typescript profile, so it includes typescript.mk
 # first: install, eslint, knip, audit, ci, check, lock, the pnpm and cache variables and
 # FULL_CI_TARGETS are typescript.mk's, and this file sets what build, typecheck, test and clean
-# run through its *_CMD variables. A hosting profile's .devtools/host/host.mk is included at the
-# end, when there is one: it adds deploy targets, more tsc projects and its own checks, and may
-# move BUNDLE_DIR, since a host's plugin can put the client build somewhere else.
+# run through its *_CMD variables. A framework profile's .devtools/vite/framework.mk and a
+# hosting profile's .devtools/host/host.mk are included at the end, when there are any: the
+# first names what the build generates, the second adds deploy targets, more tsc projects and
+# its own checks, and may move BUNDLE_DIR, since a host's plugin can put the client build
+# somewhere else.
 
 ifndef TYPESCRIPT_MK
 include $(ROOT)/.devtools/typescript.mk
@@ -35,11 +37,12 @@ BUNDLE_CHUNK_KIB ?= 450
 BUNDLE_TOTAL_KIB ?= 550
 
 # The tsc projects of an app, from APP_DIR: its tsconfig.json references the app's and the
-# configs', and a hosting profile adds its own. Every other workspace package is found by its
+# configs', and a hosting profile adds its own. Recursive, so a host can name one only the apps
+# that have it get. Every other workspace package is found by its
 # src/ and checked on its own tsconfig.json. Each config a project references is checked by
 # `tsc -p <config> --noEmit --incremental`, which keeps a .tsbuildinfo under node_modules/.tmp/
 # (`tsc -b` is never incremental with noEmit), so only what changed is checked again.
-TSC_PROJECTS := .
+TSC_PROJECTS = .
 
 # The narrowing base: scripts/affected.sh prints a git ref when CI may run only the tests a pull
 # request affects, from AFFECTED_BASE (origin/<base>), and nothing when everything has to run.
@@ -74,7 +77,8 @@ deploy-env-pattern = $(subst $(space),|,$(strip $(DEPLOY_ENVS)))
 require-deploy-env = @case "$(ENV)" in $(deploy-env-pattern)) ;; \
 	*) echo "$(MSG_DEPLOY_USAGE)" >&2; exit 1 ;; esac
 
-MSG_ROUTES_STALE := $(GLYPH_FAIL) src/routeTree.gen.ts was stale and the build rewrote it: commit it
+GENERATED_FILES ?=
+MSG_GENERATED_STALE = $(GLYPH_FAIL) $(strip $(GENERATED_FILES)) was stale and the build rewrote it: commit it
 MSG_DEPLOY_USAGE = $(GLYPH_FAIL) usage: $(DEVTOOLS) deploy ENV=$(deploy-env-pattern)
 
 deploy-envs:
@@ -104,14 +108,17 @@ CLEAN_CMD = $(call each-app,clean-app)
 dev: ## Vite dev server
 	$(APP_PNPM) exec vite
 
-# The router plugin regenerates src/routeTree.gen.ts on every build. If that changed the
-# committed file, the route tree in git was stale: fail, so the new one gets committed.
+# A framework's plugin may regenerate a committed file on every build, and the framework
+# profile lists it in GENERATED_FILES. If the build changed it, the one in git was stale: fail,
+# so the new one gets committed.
+generated-hash = git hash-object $(GENERATED_FILES) 2>/dev/null || true
+
 build-app:
-	@$(APP_CD) && before="$$(git hash-object src/routeTree.gen.ts 2>/dev/null || true)" \
+	@$(APP_CD) && before="$$($(generated-hash))" \
 		&& $(MISE_EXEC) pnpm exec vite build \
-		&& after="$$(git hash-object src/routeTree.gen.ts 2>/dev/null || true)" \
+		&& after="$$($(generated-hash))" \
 		&& if [ "$${before}" != "$${after}" ]; then \
-			echo "$(MSG_ROUTES_STALE)" >&2; exit 1; \
+			echo "$(MSG_GENERATED_STALE)" >&2; exit 1; \
 		fi
 
 preview: build-app ## Serve the production build locally
@@ -149,4 +156,5 @@ CI_STEPS += fmt-check budget
 clean-app:
 	$(APP_CD) && rm -rf dist coverage node_modules/.tmp node_modules/.vite
 
+-include $(ROOT)/.devtools/vite/framework.mk
 -include $(ROOT)/.devtools/host/host.mk

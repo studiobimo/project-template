@@ -1,0 +1,4 @@
+# >>> template:vite
+# Vite's server build; the rest is the typescript profile's block
+dist-ssr/
+# <<< template:vite

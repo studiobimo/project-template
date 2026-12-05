@@ -50,7 +50,8 @@ const tasks = {
     }
     if (!hasSource) return
     const config = join(root, '.devtools/vite/vitest.default.ts')
-    run('vitest', ['run', '--config', config, '--passWithNoTests', ...changed])
+    const shared = existsSync(config) ? ['--config', config] : []
+    run('vitest', ['run', ...shared, '--passWithNoTests', ...changed])
   },
   typecheck() {
     if (isApp || !hasSource) return
