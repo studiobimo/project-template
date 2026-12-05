@@ -1,11 +1,11 @@
-# The gcp profile: hosting on Google Cloud Run for an app on the vite-react-tanstack profile.
+# The gcp profile: hosting on Google Cloud Run for an app on the vite profile.
 # One service serves the built client and answers /api/* with a Hono app on Node. Opt in with
 # `gcp` in the project's .template-profiles, after vite-react-tanstack and gcp-infra, which
 # gives it OpenTofu, the project's accounts and Workload Identity, and the make settings its
 # deploy target uses. Same syntax as .template/manifest, but every path is read from
 # .template/profiles/gcp/ rather than from the template's root.
 #
-# Most of what it manages is in .devtools/host/, which the vite-react-tanstack profile's
+# Most of what it manages is in .devtools/host/, which the vite profile's
 # shared configs load when it exists: its Vite plugin and server build, its Vitest project,
 # its ESLint rules and its make targets. Nothing in the project's own config files names the
 # host, so a project lists one hosting profile at a time. Moving to another is a swap of
