@@ -602,6 +602,9 @@ expect 0 "a packages: key above the blocks is in step" \
 expect 0 "writes the app into APP_DIR" gen_in "${shop}" app --no-install
 expect 0 "with the host's files beside it" test -f "${shop}/apps/web/worker/index.ts"
 expect 0 "and the host's plugin known to knip" grep -qF '"@cloudflare/vite-plugin"' "${shop}/knip.json"
+expect 0 "and the test setup, which Vitest finds only from the app" grep -qF '"src/test/setup.ts"' "${shop}/knip.json"
+expect 0 "and the root's tailwindcss, which only the app imports" \
+    jq -e '.workspaces["."].ignoreDependencies == ["tailwindcss"]' "${shop}/knip.json"
 expect 0 "naming the Worker after the repository, not the app" \
     grep -qF '"name": "acme-shop"' "${shop}/apps/web/wrangler.jsonc"
 expect 0 "and the app's package after both" \
