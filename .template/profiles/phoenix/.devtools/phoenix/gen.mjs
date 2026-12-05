@@ -4,7 +4,14 @@ import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { kebab } from '../scripts/slug.mjs'
-import { die, inRoot, json, missingAnchor, printNext, templateFiles } from '../typescript/scaffold.mjs'
+import {
+  die,
+  inRoot,
+  json,
+  missingAnchor,
+  printNext,
+  templateFiles
+} from '../typescript/scaffold.mjs'
 import { GEN, SCAFFOLD } from '../typescript/strings.mjs'
 import { PHOENIX, SAY } from './strings.mjs'
 

@@ -8,7 +8,14 @@ import { parseArgs } from 'node:util'
 import { appsOf, deployEnvsOf } from '../scripts/app-dir.mjs'
 import { toolDependencies } from '../scripts/gen-strings.mjs'
 import { kebab } from '../scripts/slug.mjs'
-import { die, inRoot, json, nodeMajorOf, printNext, templateFiles } from '../typescript/scaffold.mjs'
+import {
+  die,
+  inRoot,
+  json,
+  nodeMajorOf,
+  printNext,
+  templateFiles
+} from '../typescript/scaffold.mjs'
 import { GEN } from '../typescript/strings.mjs'
 import { BACKSTAGE, SAY } from './strings.mjs'
 import { adminWrangler, siteWrangler } from './wrangler.mjs'
