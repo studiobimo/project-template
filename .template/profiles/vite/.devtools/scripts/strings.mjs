@@ -16,7 +16,24 @@ export const budgetMessages = {
   noFiles: (dir) => `bundle budget: no .js or .css files in ${dir}/`,
   chunkOver: (file, kib, limit) =>
     `${file} is ${kib} KiB, over ${limit} KiB: split it with a lazy route, lazy(), or a vendor chunk`,
-  totalOver: (kib, limit) => `the bundle is ${kib} KiB gzipped, over ${limit} KiB`,
-  within: (kib, total, chunk) =>
-    `bundle budget: ${kib} of ${total} KiB gzipped, every chunk under ${chunk} KiB`
+  noManifest: (path) =>
+    `bundle budget: no ${path}: set build.manifest in vite.config.ts and rebuild`,
+  unknownModules: (modules, path) =>
+    `bundle budget: ${modules.join(', ')} not in ${path}: BUNDLE_STARTUP_MODULES takes its keys`,
+  whole: {
+    over: (kib, limit) =>
+      `bundle budget: the whole bundle is ${kib} KiB gzipped, over ${limit} KiB: a warning, as only startup is enforced`,
+    within: (kib, limit) => `bundle budget: the whole bundle is ${kib} of ${limit} KiB gzipped`
+  },
+  total: {
+    over: (kib, limit) => `the bundle is ${kib} KiB gzipped, over ${limit} KiB`,
+    within: (kib, limit, chunk) =>
+      `bundle budget: ${kib} of ${limit} KiB gzipped, every chunk under ${chunk} KiB`
+  },
+  startup: {
+    over: (kib, limit) =>
+      `startup loads ${kib} KiB gzipped, over ${limit} KiB: lazy() what it can do without`,
+    within: (kib, limit, chunk) =>
+      `bundle budget: startup loads ${kib} of ${limit} KiB gzipped, every chunk under ${chunk} KiB`
+  }
 }

@@ -203,7 +203,7 @@ manages and what stays per project.
   With several apps, list them in `APPS` (`APPS := apps/admin apps/site`). `build`, `typecheck`,
   `budget`, `clean` and the host's `types` and `deploy` then run for each, `ci` and `deploy.yml`
   with them, and `APP=apps/site` narrows one to a single app. A budget can be set per app
-  (`BUNDLE_TOTAL_KIB@apps/site := 200`).
+  (`BUNDLE_TOTAL_KIB@apps/site := 200`), and `BUNDLE_STARTUP_KIB` budgets only what startup loads.
 
 - **`vite-static`**, a framework-free site of HTML, CSS and TypeScript built by Vite. It builds on
   `vite`, which `sync` lists above it, and keeps only its section of `AGENTS.md`: what the

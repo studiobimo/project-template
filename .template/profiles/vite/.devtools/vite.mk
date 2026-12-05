@@ -31,10 +31,16 @@ each-app = @for app in $(APP_LIST); do $(MAKE) --no-print-directory APP_DIR="$${
 # The bundle budget. Raise a number in the project's Makefile, in the same pull request as
 # the change that needs it, so the growth is reviewed rather than discovered. One app can
 # have its own: BUNDLE_DIR@apps/site := dist/worker, BUNDLE_TOTAL_KIB@apps/site := 200.
+# BUNDLE_STARTUP_KIB counts only what startup loads, in place of BUNDLE_TOTAL_KIB: the HTML's
+# entry, BUNDLE_STARTUP_MODULES (manifest keys the entry always loads with import()) and
+# everything those import statically. It needs build.manifest in vite.config.ts.
+# BUNDLE_TOTAL_KIB then only warns.
 per-app = $(or $($(1)@$(APP_DIR)),$($(1)))
 BUNDLE_DIR ?= dist
 BUNDLE_CHUNK_KIB ?= 450
 BUNDLE_TOTAL_KIB ?= 550
+BUNDLE_STARTUP_KIB ?=
+BUNDLE_STARTUP_MODULES ?=
 
 # The tsc projects of an app, from APP_DIR: its tsconfig.json references the app's and the
 # configs', and a hosting profile adds its own. Recursive, so a host can name one only the apps
@@ -142,7 +148,9 @@ budget: ## Fail if a client chunk or the whole bundle of any app outgrows its bu
 budget-app:
 	$(APP_CD) && $(MISE_EXEC) node $(ROOT)/.devtools/scripts/bundle-budget.mjs \
 		--dir $(call per-app,BUNDLE_DIR) --chunk-kib $(call per-app,BUNDLE_CHUNK_KIB) \
-		--total-kib $(call per-app,BUNDLE_TOTAL_KIB)
+		--total-kib $(call per-app,BUNDLE_TOTAL_KIB) \
+		$(addprefix --startup-kib ,$(call per-app,BUNDLE_STARTUP_KIB)) \
+		$(addprefix --startup-module ,$(call per-app,BUNDLE_STARTUP_MODULES))
 
 # For a project that runs Playwright. GitHub's runners set CI, and lack the browser's system
 # libraries. The tests run headless, so CI skips the full Chrome that `chromium` also downloads.
