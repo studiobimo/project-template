@@ -376,7 +376,10 @@ expect 1 "and writes none of them" test -f "${vite}/src/features/invoices/invoic
 expect 1 "refuses an unknown generator" gen nope
 expect 1 "refuses host files without a hosting profile" gen host --no-install
 cp -R "${work}/profile-cloudflare/.devtools/host" "${vite}/.devtools/"
+printf '{ "entry": ["src/lib/utils.ts"] }\n' >"${vite}/knip.json"
 expect 0 "writes the hosting profile's files" gen host --no-install
+expect 0 "and the plugin only the host config imports" grep -qF '"@cloudflare/vite-plugin"' "${vite}/knip.json"
+expect 0 "keeping what knip.json had" grep -qF '"src/lib/utils.ts"' "${vite}/knip.json"
 expect 0 "naming the Worker after the project" \
     grep -qF '"name": "profile-vite-react-tanstack"' "${vite}/wrangler.jsonc"
 expect 0 "with both environments by default" \
@@ -598,6 +601,7 @@ expect 0 "a packages: key above the blocks is in step" \
     in_repo "${shop}" .devtools/scripts/template-sync.sh --check --from "${src}" --ref v9.9.9
 expect 0 "writes the app into APP_DIR" gen_in "${shop}" app --no-install
 expect 0 "with the host's files beside it" test -f "${shop}/apps/web/worker/index.ts"
+expect 0 "and the host's plugin known to knip" grep -qF '"@cloudflare/vite-plugin"' "${shop}/knip.json"
 expect 0 "naming the Worker after the repository, not the app" \
     grep -qF '"name": "acme-shop"' "${shop}/apps/web/wrangler.jsonc"
 expect 0 "and the app's package after both" \

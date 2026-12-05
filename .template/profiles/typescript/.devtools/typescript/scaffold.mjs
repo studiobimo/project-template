@@ -28,7 +28,8 @@ export function run(command, args, cwd) {
 
 export const json = (value) => `${JSON.stringify(value, null, 2)}\n`
 
-export const nodeMajorOf = (mise) => mise.match(TOOLCHAIN.node.pattern)?.[1] ?? TOOLCHAIN.node.fallback
+export const nodeMajorOf = (mise) =>
+  mise.match(TOOLCHAIN.node.pattern)?.[1] ?? TOOLCHAIN.node.fallback
 
 export const printNext = (...lines) => console.log(SCAFFOLD.next(lines))
 
@@ -49,7 +50,8 @@ export const templateFiles = (directory, suffix, transform = (text) => text) =>
 export const missingAnchor = (text, edits) => edits.find(({ from }) => !text.includes(from))?.from
 
 export function inRoot(root) {
-  const read = (path) => (existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : '')
+  const read = (path) =>
+    existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : ''
   return {
     read,
     run: (command, args) => run(command, args, root),
