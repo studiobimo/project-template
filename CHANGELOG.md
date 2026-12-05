@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.19.0](https://github.com/studiobimo/project-template/compare/v0.18.1...v0.19.0) (2026-12-05)
+
+
+### Features
+
+* **devtools:** budget only what startup loads, and report the whole bundle ([#174](https://github.com/studiobimo/project-template/issues/174)) ([178f8c1](https://github.com/studiobimo/project-template/commit/178f8c1074fdaebc1319bef684d867766477cf1e))
+* **devtools:** opt-in ci pre-push job and java-gradle duplication hook ([#152](https://github.com/studiobimo/project-template/issues/152)) ([e624465](https://github.com/studiobimo/project-template/commit/e6244651ab90beffdf992c78b623c6bd5fe69923))
+* **devtools:** pin the jdk in the java-gradle profile's mise.toml ([#155](https://github.com/studiobimo/project-template/issues/155)) ([e98caa5](https://github.com/studiobimo/project-template/commit/e98caa56d929a8f1ea6cf85bd56bb675ff27bb69))
+* **devtools:** static-assets-only cloudflare and a vite-static profile ([#167](https://github.com/studiobimo/project-template/issues/167)) ([01dad8f](https://github.com/studiobimo/project-template/commit/01dad8f5bf71ece4d61167a69a90031aab8e53d5))
+
+
+### Bug Fixes
+
+* **devtools:** make a new react and workers project pass ci ([#169](https://github.com/studiobimo/project-template/issues/169)) ([c6b9f18](https://github.com/studiobimo/project-template/commit/c6b9f18359d884446d319c95770726f09d41203a))
+* **devtools:** pass knip in a new workspace react project ([#170](https://github.com/studiobimo/project-template/issues/170)) ([b426a91](https://github.com/studiobimo/project-template/commit/b426a910d21d7a5fff83f11cb42c0ed5dbbe558b))
+
 ## [0.18.1](https://github.com/studiobimo/project-template/compare/v0.18.0...v0.18.1) (2026-11-30)
 
 
